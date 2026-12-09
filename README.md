@@ -65,7 +65,43 @@ Failure details also go to `evals/results/check_details.jsonl`. After editing
 `evals/ground_truth.py`, rebuild the set with `PYTHONPATH=. uv run python evals/build_evalset.py`.
 The approval click itself cannot be driven by ADK eval; it is covered by offline tests and by hand.
 
-RESULTS_PLACEHOLDER
+## Eval results
+
+Model: the one in `KYC_MODEL` (gemini-3.5-flash-lite), temperature 0, one run per case,
+`KYC_MAX_RPM=12`, `--parallelism 1`. 2026-12-09.
+
+| Case | Trajectory | Checks | Model calls | Tool calls | Tokens | Time |
+|---|---|---|---|---|---|---|
+| 01 Harbourlight (clean) | pass | pass | 4 | 5 | 13,871 | 23 s |
+| 02 Oakheart (clean, holding chain) | pass | pass | 5 | 7 | 18,725 | 31 s |
+| 03 Vantor (a, sanctioned owner) | pass | pass | 5 | 6 | 21,919 | 28 s |
+| 04 Calloway (b, PEP director) | pass | pass | 7 | 9 | 33,193 | 32 s |
+| 05 Blue Heron (c, shell) | pass | pass | 6 | 9 | 27,101 | 49 s |
+| 06 Orlake (d, near-match) | pass | pass | 5 | 6 | 21,380 | 98 s* |
+| 07 Windmere (e, chain) | pass | pass | 6 | 11 | 27,243 | 40 s |
+| 08 Unknown company | pass | pass | 2 | 1 | 6,033 | 15 s |
+
+40 model calls in about 5.3 minutes, so the 15 requests/min limit was never reached.
+*The agent's own rate limiter paces calls; ADK also retried a model "503 high demand" reply
+during the run, which is not counted in the model calls above and explains the slow case.
+Durations include the pacing waits, so they are not a latency benchmark.
+
+**How we got here, honestly.** The first complete run scored trajectory 8/8 but checks 1/8: my
+metric demanded a lookup by registration number, while the prompt names the company and the
+agent correctly looked it up by name. One case also had a stray `***` line counted as an
+uncited action. Both were metric faults, fixed with tests; the run above is the re-run after the
+fix. It is one run per case at temperature 0, so it shows the agent can pass, not that it always
+does. The agent behaviour was not changed between the two runs.
+
+**Not covered by eval:** the approval click and turn 2 (ADK eval cannot click Approve). Those are
+covered by offline tests of the gate, callbacks and `finalize_report`, and by hand in adk web.
+
+**One manual adk web run for scale** (Langfuse, before the report format was added; numbers as
+read from Langfuse by the project owner): about 6.4 s, about 10k tokens, 4 model calls,
+5 tool calls. `bank_policy_search` was the slowest step at about 2.2 s (it starts a separate
+`uv run` process in project 1 and loads the local embedding and rerank models). The eval cases
+above run more model calls because the draft now carries the full report.
+
 
 ## Notes
 - Project 1's Qdrant index allows one process at a time. If it is busy, `bank_policy_search`
