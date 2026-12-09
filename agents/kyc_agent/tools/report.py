@@ -62,22 +62,22 @@ def indicators_section(indicators: list[dict], today: date) -> str:
     return "\n".join(lines) or "None found."
 
 
+def alert_text(a: dict) -> str:
+    """One alert in plain words (also used in the approval hint)."""
+    if a["kind"] == "possible_match":
+        return (f"{a['id']}: '{a['name']}' ({a['role']}, {a['company']}) is a possible match for "
+                f"'{a['matched_name']}' ({a['matched_list']} list {a['matched_id']}), score "
+                f"{a['score']}. " + "; ".join(a["facts"]) + ". An analyst must decide whether this "
+                "is the same party.")
+    if a["kind"] == "owner_not_in_registry":
+        return (f"{a['id']}: owner '{a['name']}' ({a['reg_no']}) is not in the registry, so its "
+                "owners could not be checked.")
+    return (f"{a['id']}: owner '{a['name']}' ({a['reg_no']}) is beyond the 3 levels checked, so "
+            "its owners were not screened.")
+
+
 def alerts_section(alerts: list[dict]) -> str:
-    if not alerts:
-        return "None."
-    lines = []
-    for a in alerts:
-        if a["kind"] == "possible_match":
-            lines.append(
-                f"- {a['id']}: '{a['name']}' ({a['role']}, {a['company']}) is a possible match for "
-                f"'{a['matched_name']}' ({a['matched_list']} list {a['matched_id']}), score {a['score']}. "
-                + "; ".join(a["facts"]) + ". An analyst must decide whether this is the same party."
-            )
-        elif a["kind"] == "owner_not_in_registry":
-            lines.append(f"- {a['id']}: owner '{a['name']}' ({a['reg_no']}) is not in the registry, so its owners could not be checked.")
-        else:
-            lines.append(f"- {a['id']}: owner '{a['name']}' ({a['reg_no']}) is beyond the 3 levels checked, so its owners were not screened.")
-    return "\n".join(lines)
+    return "\n".join(f"- {alert_text(a)}" for a in alerts) or "None."
 
 
 def rating_section(result: dict) -> str:

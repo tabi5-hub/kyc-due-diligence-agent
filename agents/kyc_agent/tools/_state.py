@@ -13,6 +13,7 @@ LOOKUPS = "kyc_lookups"  # reg_no -> company profile
 NOT_FOUND = "kyc_not_found"  # list of lookup queries that found nothing
 SCREENINGS = "kyc_screenings"  # "type|normalised name" -> screening summary
 ASSESSMENT = "kyc_assessment"  # the last assess_risk result, read by finalize_report
+FINAL = "kyc_final"  # set when a report is finalized
 
 
 def screening_key(name: str, entity_type: str) -> str:
