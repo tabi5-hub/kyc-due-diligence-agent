@@ -52,7 +52,9 @@ uv run adk web agents     # shows only kyc_agent
   model's `cleared_alerts` with the open alerts stored by `assess_risk` and refuses unless every
   open alert is cleared and every id is real. `check_citations` refuses any document cited in
   `policy_section` or `recommended_actions` that `bank_policy_search` did not return, and any
-  action without a citation. Both run in the callback (no card for a doomed request) and again
+  action without a citation. A possible-match alert also needs two different named `reviewers`
+  (else `pending_second_review`; names are typed in chat, not authenticated: no login in the demo).
+  The checks run in the callback (no card for a doomed request) and again
   in the tool body. The eval metric uses the same `check_citations`.
   The dev UI has no note box: the note is what the human typed in chat.
 

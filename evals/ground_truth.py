@@ -6,7 +6,7 @@ that the agent called the tools properly and reported the result faithfully.
 
 from agents.kyc_agent.tools.risk_rules import POLICY_QUERIES
 
-HEADINGS = ["# DRAFT KYC report", "## Company", "## Screening", "## Indicators", "## Open alerts",
+HEADINGS = ["# DRAFT KYC report", "## Company", "## Screening", "## Indicators", "## Alerts",
             "## Policy", "## Rating", "## Recommended actions"]
 
 CASES = [

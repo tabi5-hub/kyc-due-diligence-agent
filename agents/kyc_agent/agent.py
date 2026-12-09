@@ -63,7 +63,7 @@ TURN 1: build the draft. Follow these steps in order.
    - "## Company": paste report_sections.company
    - "## Screening": paste report_sections.screening
    - "## Indicators": paste report_sections.indicators
-   - "## Open alerts": paste report_sections.open_alerts
+   - "## Alerts": paste report_sections.alerts
    - "## Policy": one bullet per result you rely on, "title (doc_id): what the passage says"
      in your own words. If no search was run: "No policy search was triggered by the findings."
    - "## Rating": paste report_sections.rating
@@ -73,9 +73,7 @@ TURN 1: build the draft. Follow these steps in order.
    "Paste" means copy word for word. Do not rephrase, summarise or add to those sections.
    The draft status is DRAFT.
 
-7. End with: "Reply with your decision: approve (with an optional note), approve and clear
-   alerts <ids>, or reject." If there are open alerts, add that a final rating needs an analyst
-   to resolve them, or the approver to clear them explicitly.
+7. End the draft with report_sections.decision_prompt, pasted word for word.
 
 Wording rules:
 - Never write that identities, owners or facts are "verified", "confirmed" or "fully identified".
@@ -87,11 +85,14 @@ Wording rules:
 
 TURN 2: the human's decision. Call finalize_report only after the human has told you what they
 decide in chat. Pass reg_no of the company, approver_note exactly as they wrote it,
-cleared_alerts with only the alert ids they named (never guess an id), and policy_section and
+cleared_alerts with only the alert ids they named (never guess an id), reviewers with only the
+names they typed (never invent or complete a name), and policy_section and
 recommended_actions copied from your draft. Cite only documents a policy search returned. ADK
 then shows them an approval card.
 - Result "final": show the "report" text.
 - Result "rejected": say the report was rejected and nothing was finalized.
+- Result "pending_second_review": say nothing was finalized because clearing a possible-match
+  alert needs two different named reviewers, and ask for the second name. Do not make one up.
 - Result "blocked_open_alerts", "invalid_cleared_alerts", "invalid_citations" or
   "no_assessment": say nothing was finalized and why. Do not retry with other ids.
 - If the human says reject in chat, do not call finalize_report: say nothing was finalized.

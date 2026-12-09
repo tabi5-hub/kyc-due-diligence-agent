@@ -13,7 +13,7 @@ import re
 from google.adk.tools import ToolContext
 
 from . import _state
-from .report import alert_text
+from .report import alert_text, alerts_section, final_rating_section, names_text
 
 SECTION_ORDER = [("Company", "company"), ("Screening", "screening"), ("Indicators", "indicators")]
 DOC_ID = re.compile(r"[\w\-]+\.md\b")
@@ -39,6 +39,26 @@ def check_clearance(assessment: dict | None, cleared_alerts: list[str] | None) -
     reason = "invalid_cleared_alerts" if unknown else "blocked_open_alerts" if uncleared else None
     return {"ok": reason is None, "reason": reason, "unknown_ids": unknown,
             "uncleared": uncleared, "cleared": cleared}
+
+
+def distinct_reviewers(names: list[str] | None) -> list[str]:
+    """Reviewer names with blanks removed and duplicates dropped ("Ana" and " ana " are one)."""
+    seen, out = set(), []
+    for name in names or []:
+        clean = " ".join(str(name).split())
+        if clean and clean.casefold() not in seen:
+            seen.add(clean.casefold())
+            out.append(clean)
+    return out
+
+
+def check_reviewers(cleared: list[dict], reviewers: list[str] | None) -> dict:
+    """Four-eyes rule. Clearing a possible-match alert needs two different named reviewers
+    (the Sanctions Screening Policy: "Discounting a match needs a second reviewer").
+    The names are typed in chat and are NOT authenticated: this demo has no login."""
+    names = distinct_reviewers(reviewers)
+    needed = any(a["kind"] == "possible_match" for a in cleared)
+    return {"ok": not needed or len(names) >= 2, "needed": needed, "names": names}
 
 
 def check_citations(policy_section: str | None, recommended_actions: str | None,
@@ -74,6 +94,13 @@ def blocked_response(check: dict) -> dict:
                        + ", ".join(a["id"] for a in check["uncleared"])}
 
 
+def second_review_pending(review: dict) -> dict:
+    have = ", ".join(review["names"]) or "none"
+    return {"status": "pending_second_review", "finalized": False, "reviewers": review["names"],
+            "message": "Clearing a possible-match alert needs two different named reviewers. "
+                       f"Reviewers given: {have}. Ask for a second, different reviewer."}
+
+
 def citations_blocked(cites: dict) -> dict:
     return {"status": "invalid_citations", "finalized": False,
             "unknown_citations": cites["unknown"], "uncited_actions": cites["uncited_actions"],
@@ -86,6 +113,9 @@ def precheck(args: dict, state) -> dict | None:
     check = check_clearance(assessment, args.get("cleared_alerts"))
     if not check["ok"]:
         return blocked_response(check)
+    review = check_reviewers(check["cleared"], args.get("reviewers"))
+    if not review["ok"]:
+        return second_review_pending(review)
     cites = check_citations(args.get("policy_section"), args.get("recommended_actions"),
                             state.get(_state.RETRIEVED) or {})
     if not cites["ok"]:
@@ -97,6 +127,7 @@ def build_hint(args: dict, state) -> str:
     """The text on the approval card: exactly what will be finalized and with which note."""
     assessment = _state.get_assessment(state, args.get("reg_no", ""))
     check = check_clearance(assessment, args.get("cleared_alerts"))
+    review = check_reviewers(check["cleared"], args.get("reviewers"))
     cites = check_citations(args.get("policy_section"), args.get("recommended_actions"),
                             state.get(_state.RETRIEVED) or {})
     note = (args.get("approver_note") or "").strip()
@@ -110,13 +141,16 @@ def build_hint(args: dict, state) -> str:
         else "Approver note: (none)",
         f"Alerts you are clearing, exactly:\n{cleared}",
         f"Open alerts NOT cleared:\n{open_left}",
+        "Reviewers (two different names needed to clear a possible match): "
+        + (", ".join(review["names"]) or "none"),
+        "Reviewer names are typed in chat, not authenticated.",
         "Policy documents cited: " + (", ".join(cites["cited"]) or "none"),
     ]
     if cites["unknown"]:
         lines.append("Cited but never retrieved: " + ", ".join(cites["unknown"]))
     if cites["uncited_actions"]:
         lines.append("Actions with no retrieved citation: " + " | ".join(cites["uncited_actions"]))
-    if not check["ok"] or not cites["ok"]:
+    if not check["ok"] or not review["ok"] or not cites["ok"]:
         lines.append("BLOCKED: this request will be refused, nothing can be finalized.")
     return "\n".join(lines)
 
@@ -125,6 +159,7 @@ def finalize_report(
     reg_no: str,
     approver_note: str,
     cleared_alerts: list[str] | None,
+    reviewers: list[str] | None,
     policy_section: str,
     recommended_actions: str,
     tool_context: ToolContext,
@@ -140,6 +175,8 @@ def finalize_report(
         cleared_alerts: Open alert ids (such as "A1") that the human explicitly cleared.
             Empty or None if they cleared none. Every open alert must be cleared or the
             report cannot be finalized.
+        reviewers: The reviewer names the human typed, word for word (never invent a name).
+            Clearing a possible-match alert needs two different names. Empty if none given.
         policy_section: The Policy section of the draft. Cite only documents a policy search
             returned, as "title (doc_id)".
         recommended_actions: The Recommended actions section of the draft. Every action must
@@ -147,34 +184,41 @@ def finalize_report(
 
     Returns:
         A dict with "status": "final" (done, "report" has the text), "blocked_open_alerts",
-        "invalid_cleared_alerts", "invalid_citations" or "no_assessment" (nothing finalized), or
+        "invalid_cleared_alerts", "pending_second_review" (a possible-match alert needs two different
+        reviewers), "invalid_citations" or "no_assessment" (nothing finalized), or
         "rejected" (the approver said no; nothing finalized).
     """
-    args = {"reg_no": reg_no, "cleared_alerts": cleared_alerts, "policy_section": policy_section,
-            "recommended_actions": recommended_actions}
+    args = {"reg_no": reg_no, "cleared_alerts": cleared_alerts, "reviewers": reviewers,
+            "policy_section": policy_section, "recommended_actions": recommended_actions}
     refused = precheck(args, tool_context.state)  # again, never trust the caller
     if refused:
         return refused
 
     assessment = _state.get_assessment(tool_context.state, reg_no)
     check = check_clearance(assessment, cleared_alerts)
+    review = check_reviewers(check["cleared"], reviewers)
     sections = assessment["report_sections"]
     note = (approver_note or "").strip()
+    # Who cleared what: a possible match was cleared by both reviewers, other alerts by the approver.
+    cleared_by = {a["id"]: (review["names"] if a["kind"] == "possible_match" else [])
+                  for a in check["cleared"]}
     parts = ["# KYC due-diligence report: FINAL"]
     for title, key in SECTION_ORDER:
         parts += [f"## {title}", sections[key]]
-    parts += ["## Open alerts", sections["open_alerts"]]
-    if check["cleared"]:
-        parts.append("Cleared by the approver: " + ", ".join(a["id"] for a in check["cleared"]) + ".")
-    parts += ["## Policy", policy_section.strip() or "None.",
-              "## Rating", sections["rating"].replace("Status: DRAFT.", "Status: FINAL."),
+    parts += ["## Alerts", alerts_section(assessment["open_alerts"], cleared_by),
+              "## Policy", policy_section.strip() or "None.",
+              "## Rating", final_rating_section(assessment["level"], assessment["reasons"],
+                                                 check["cleared"], cleared_by, note),
               "## Recommended actions", recommended_actions.strip() or "None.",
-              "## Approval", f"Approved. Approver note: {note or '(none)'}"]
+              "## Approval", "Approved." + (f" Reviewers: {names_text(review['names'])}."
+                                            if review["names"] else "")]
     report = "\n\n".join(parts)
     finals = dict(tool_context.state.get(_state.FINALS) or {})
-    finals[reg_no.strip()] = {"level": assessment["level"], "note": note}
+    finals[reg_no.strip()] = {"level": assessment["level"], "note": note,
+                       "reviewers": review["names"]}
     tool_context.state[_state.FINALS] = finals
     return {"status": "final", "finalized": True, "reg_no": reg_no.strip(),
             "level": assessment["level"],
             "cleared_alerts": [a["id"] for a in check["cleared"]], "approver_note": note,
+            "reviewers": review["names"],
             "report": report}

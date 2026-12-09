@@ -74,7 +74,7 @@ def test_unscreened_names_and_unlooked_up_owners_become_open_alerts():
     for name in ["Windmere Components Ltd", "Caspian Holloway", "Dorothea Ainsley",
                  "Windmere Group Holdings SA"]:
         assert ("not_screened", name) in kinds
-    text = result["report_sections"]["open_alerts"]
+    text = result["report_sections"]["alerts"]
     assert "not screened: Caspian Holloway" in text and "not looked up: Windmere Group Holdings SA" in text
     assert "NOT SCREENED" in result["report_sections"]["screening"]
     assert result["missing"]["lookups"] == [{"name": "Windmere Group Holdings SA", "reg_no": "BRL-7700206"}]

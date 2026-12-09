@@ -8,6 +8,7 @@ from google.adk.tools import FunctionTool
 from agents.kyc_agent.callbacks import RateLimiter, confirm_with_exact_hint
 from agents.kyc_agent.tools import _state
 from agents.kyc_agent.tools.finalize_report import (build_hint, check_citations, check_clearance,
+                                                    check_reviewers, distinct_reviewers,
                                                     finalize_report)
 from tests.helpers import FakeToolContext, full_assessment, simulate_call
 
@@ -16,7 +17,7 @@ DOC = "policy-sanctions-screening.md"
 RETRIEVED = [{"doc_id": DOC, "title": "Sanctions Screening Policy"}]
 CITED = f"Sanctions Screening Policy ({DOC})"
 ARGS = {"reg_no": "NRL-0100204", "approver_note": "Compared registry extracts.",
-        "cleared_alerts": ["A1"], "policy_section": f"- {CITED}: alerts are reviewed.",
+        "cleared_alerts": ["A1"], "reviewers": ["Ana", "Marko"], "policy_section": f"- {CITED}: alerts are reviewed.",
         "recommended_actions": f"- Review the alert ({CITED})."}
 CLEAN_ARGS = {**ARGS, "reg_no": "NRL-0100101", "cleared_alerts": []}
 
@@ -200,7 +201,8 @@ def test_approved_and_clean_finalizes_with_the_note(clean):
     response = run(CLEAN_ARGS, ctx.resumed(True))
     assert response["status"] == "final" and response["finalized"] is True
     assert "Approver note: Compared registry extracts." in response["report"]
-    assert "Status: FINAL" in response["report"] and "DRAFT" not in response["report"]
+    assert "Final rating: LOW" in response["report"] and "rovisional" not in response["report"]
+    assert "\nStatus: FINAL\n" in response["report"] and "DRAFT" not in response["report"]
     assert clean[_state.FINALS]["NRL-0100101"]["level"] == "low"
 
 
@@ -209,7 +211,12 @@ def test_approved_with_cleared_alert_finalizes_and_lists_it(orlake):
     run(ARGS, ctx)
     response = run(ARGS, ctx.resumed(True))
     assert response["status"] == "final" and response["cleared_alerts"] == ["A1"]
-    assert "Cleared by the approver: A1." in response["report"]
+    report = response["report"]
+    assert "Final rating: LOW" in report and "rovisional" not in report
+    assert "- A1: cleared by Ana and Marko" in report and "[cleared by Ana and Marko]" in report
+    assert report.count("Status: FINAL") == 1 and "pending_analyst_review" not in report
+    assert "## Open alerts" not in report and "## Alerts" in report
+    assert "Reviewers: Ana and Marko." in report
 
 
 def test_rejected_finalizes_nothing(orlake):
@@ -223,21 +230,22 @@ def test_rejected_finalizes_nothing(orlake):
 def test_tool_body_rechecks_even_if_the_callback_is_bypassed(orlake):
     # Direct call, no callback, as if confirmed: the model's empty list must not finalize.
     ctx = FakeToolContext(orlake)
-    result = finalize_report("NRL-0100204", "ok", [], ARGS["policy_section"],
+    result = finalize_report("NRL-0100204", "ok", [], ["Ana", "Marko"], ARGS["policy_section"],
                              ARGS["recommended_actions"], ctx)
     assert result["status"] == "blocked_open_alerts" and not finalized(orlake, "NRL-0100204")
 
 
 def test_tool_body_rechecks_citations_even_if_the_callback_is_bypassed(orlake):
     ctx = FakeToolContext(orlake)
-    result = finalize_report("NRL-0100204", "ok", ["A1"], "see policy-made-up.md", "None.", ctx)
+    result = finalize_report("NRL-0100204", "ok", ["A1"], ["Ana", "Marko"], "see policy-made-up.md",
+                             "None.", ctx)
     assert result["status"] == "invalid_citations" and not finalized(orlake, "NRL-0100204")
 
 
 def test_tool_body_trusts_state_not_the_models_list(orlake):
     ctx = FakeToolContext(orlake)
     for named in (["A2", "A3"], ["A1", "A2"]):
-        result = finalize_report("NRL-0100204", "ok", named, ARGS["policy_section"],
+        result = finalize_report("NRL-0100204", "ok", named, ["Ana", "Marko"], ARGS["policy_section"],
                                  ARGS["recommended_actions"], ctx)
         assert result["status"] == "invalid_cleared_alerts"
     assert not finalized(orlake, "NRL-0100204")
@@ -318,3 +326,112 @@ def test_markdown_rules_are_not_actions(decoration):
     actions = f"None: no policy text was retrieved.\n{decoration}"
     assert check_citations("", actions, {})["ok"]
     assert not check_citations("", f"- Act\n{decoration}", {})["ok"]  # the real action still needs a citation
+
+
+# ---- four-eyes rule: a possible-match alert needs two different named reviewers ----
+
+@pytest.mark.parametrize("names", [[], None, ["Ana"], ["Ana", "ana"], ["Ana", " ANA "], ["Ana", ""], ["", " "]])
+def test_one_reviewer_cannot_clear_a_possible_match(orlake, names):
+    ctx = FakeToolContext(orlake)
+    response = run({**ARGS, "reviewers": names}, ctx)
+    assert response["status"] == "pending_second_review" and response["finalized"] is False
+    assert ctx.requested == []  # no approval card for a doomed request
+    assert not finalized(orlake, "NRL-0100204")
+
+
+def test_one_reviewer_is_refused_in_the_tool_body_too(orlake):
+    ctx = FakeToolContext(orlake)
+    result = finalize_report("NRL-0100204", "ok", ["A1"], ["Ana"], ARGS["policy_section"],
+                             ARGS["recommended_actions"], ctx)
+    assert result["status"] == "pending_second_review" and not finalized(orlake, "NRL-0100204")
+
+
+def test_one_reviewer_stays_refused_even_after_a_click(orlake):
+    ctx = FakeToolContext(orlake)
+    run(ARGS, ctx)
+    response = run({**ARGS, "reviewers": ["Ana"]}, ctx.resumed(True))
+    assert response["status"] != "final" and not finalized(orlake, "NRL-0100204")
+
+
+def test_two_different_reviewers_clear_it_and_both_names_are_stored(orlake):
+    ctx = FakeToolContext(orlake)
+    run(ARGS, ctx)
+    response = run(ARGS, ctx.resumed(True))
+    assert response["status"] == "final" and response["reviewers"] == ["Ana", "Marko"]
+    assert orlake[_state.FINALS]["NRL-0100204"]["reviewers"] == ["Ana", "Marko"]
+
+
+def test_hint_shows_both_reviewer_names_and_the_login_limit(orlake):
+    hint = build_hint(ARGS, orlake)
+    assert "Ana, Marko" in hint and "not authenticated" in hint and "BLOCKED" not in hint
+
+
+def test_hint_blocks_with_one_reviewer(orlake):
+    hint = build_hint({**ARGS, "reviewers": ["Ana"]}, orlake)
+    assert "BLOCKED" in hint and "Ana" in hint
+
+
+def test_clearing_a_non_match_alert_needs_no_second_reviewer():
+    # not_screened and similar alerts are coverage gaps, not discounted matches.
+    alert = {"id": "A1", "kind": "not_screened"}
+    assert check_reviewers([alert], [])["ok"] and check_reviewers([alert], ["Ana"])["ok"]
+    assert check_reviewers([], [])["ok"]
+    assert not check_reviewers([{"id": "A1", "kind": "possible_match"}], ["Ana"])["ok"]
+    assert check_reviewers([{"id": "A1", "kind": "possible_match"}], ["Ana", "Marko"])["ok"]
+
+
+def test_clean_company_needs_no_reviewers(clean):
+    ctx = FakeToolContext(clean)
+    run({**CLEAN_ARGS, "reviewers": []}, ctx)
+    assert run({**CLEAN_ARGS, "reviewers": []}, ctx.resumed(True))["status"] == "final"
+
+
+def test_distinct_reviewers_keeps_first_spelling_and_order():
+    assert distinct_reviewers(["Ana  Kos", "marko", "ANA kos", "Marko"]) == ["Ana Kos", "marko"]
+
+
+# ---- report layout ----
+
+def test_draft_rating_has_status_on_its_own_line_after_a_blank_line():
+    for reg in ("NRL-0100204", "NRL-0100101"):
+        rating = full_assessment(reg)[0]["report_sections"]["rating"]
+        lines = rating.splitlines()
+        assert lines[-2] == "" and lines[-1].startswith("Status: DRAFT")
+        assert not any("Status:" in ln for ln in lines[:-1])
+
+
+def test_draft_orlake_rating_is_provisional_with_status_pending():
+    rating = full_assessment("NRL-0100204")[0]["report_sections"]["rating"]
+    assert rating.startswith("Provisional rating: LOW.") and "Status: DRAFT (pending_analyst_review)" in rating
+
+
+def test_alerts_section_shows_each_state():
+    from agents.kyc_agent.tools.report import alerts_section
+
+    alerts = assessment_of(full_assessment("NRL-0100204")[1].state)["open_alerts"]
+    assert alerts_section(alerts).startswith("- [open] A1:")
+    assert alerts_section(alerts, {"A1": ["Ana", "Marko"]}).startswith("- [cleared by Ana and Marko] A1:")
+    assert alerts_section([]) == "None."
+
+
+def test_final_report_layout(orlake):
+    ctx = FakeToolContext(orlake)
+    run(ARGS, ctx)
+    report = run(ARGS, ctx.resumed(True))["report"]
+    assert "Final rating: LOW" in report and "Provisional" not in report and "provisional" not in report
+    assert "pending_analyst_review" not in report and "DRAFT" not in report
+    assert report.count("Status:") == 1 and "\nStatus: FINAL\n" in report + "\n"
+    assert "Approver note: Compared registry extracts." in report
+    assert "- A1: cleared by Ana and Marko" in report
+    assert "## Alerts" in report and "Open alerts" not in report
+
+
+def test_decision_prompt_has_no_stray_space_or_angle_brackets():
+    from agents.kyc_agent.tools.report import decision_prompt
+
+    for reg in ("NRL-0100204", "NRL-0100101", "NRL-0100205"):
+        prompt = full_assessment(reg)[0]["report_sections"]["decision_prompt"]
+        assert " ," not in prompt and "<" not in prompt and ">" not in prompt
+        assert prompt == decision_prompt(assessment_of(full_assessment(reg)[1].state, reg))
+    assert "reviewers: Ana, Marko" in full_assessment("NRL-0100204")[0]["report_sections"]["decision_prompt"]
+    assert "reviewers" not in full_assessment("NRL-0100101")[0]["report_sections"]["decision_prompt"]

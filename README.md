@@ -24,7 +24,7 @@ finalized until a person clicks Approve.
 
 ## Approval step
 Turn 1 ends with the DRAFT and asks for a decision. In turn 2 you decide in chat, for example
-`approve, note: checked the registry extract` or `approve and clear A1`. The agent then calls
+`approve, note: checked the registry extract` or, for a possible-match alert, `approve and clear A1, reviewers: Ana, Marko, note: ...`. The agent then calls
 `finalize_report`, which is wrapped in `FunctionTool(..., require_confirmation=True)`, so ADK
 pauses and shows an approval card. The card shows the exact note and the exact alerts being
 cleared. `finalize_report` checks the cleared alerts against the open alerts that `assess_risk`
@@ -109,4 +109,5 @@ above run more model calls because the draft now carries the full report.
 - Tracing goes to Langfuse (EU cloud) when the Langfuse keys are set; traces are named
   `kyc-due-diligence`.
 - The dev UI has no text box on the approval card, so the approver's note is what you typed in chat.
+- Four-eyes rule: clearing a possible-match alert needs two different named reviewers, otherwise `finalize_report` returns `pending_second_review` and nothing is finalized. The demo has no login, so reviewer names are typed in chat and are NOT authenticated. A real system would take them from the signed-in user.
 - Names are screened only against mock lists. Nothing verifies anyone's identity.

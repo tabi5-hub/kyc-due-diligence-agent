@@ -69,10 +69,8 @@ def synthetic_run(case, policy_status="ok"):
     text = "\n".join([
         f"# DRAFT KYC report: {companies[case['root']]['name']}",
         "## Company", s["company"], "## Screening", s["screening"], "## Indicators", s["indicators"],
-        "## Open alerts", s["open_alerts"], "## Policy", policy, "## Rating", s["rating"],
-        "## Recommended actions", actions,
-        "Reply with your decision: approve (with an optional note), approve and clear alerts <ids>, "
-        "or reject."])
+        "## Alerts", s["alerts"], "## Policy", policy, "## Rating", s["rating"],
+        "## Recommended actions", actions, s["decision_prompt"]])
     return uses, resps, text
 
 

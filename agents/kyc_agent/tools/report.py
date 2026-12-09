@@ -83,20 +83,70 @@ def alert_text(a: dict) -> str:
             "its owners were not screened.")
 
 
-def alerts_section(alerts: list[dict]) -> str:
-    return "\n".join(f"- {alert_text(a)}" for a in alerts) or "None."
+def names_text(names: list[str]) -> str:
+    """["Ana", "Marko"] -> "Ana and Marko"; three or more -> "A, B and C"."""
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 2 else names)
+
+
+def alerts_section(alerts: list[dict], cleared_by: dict[str, list[str]] | None = None) -> str:
+    """Every alert with its state: [open], or [cleared by ...] once the approver cleared it."""
+    if not alerts:
+        return "None."
+    lines = []
+    for a in alerts:
+        if cleared_by is None or a["id"] not in cleared_by:
+            state = "open"
+        else:
+            who = cleared_by[a["id"]]
+            state = f"cleared by {names_text(who)}" if who else "cleared by the approver"
+        lines.append(f"- [{state}] {alert_text(a)}")
+    return "\n".join(lines)
+
+
+def _reasons(result_reasons: list[str]) -> list[str]:
+    return [f"- {r}" for r in result_reasons] or ["- No sanctions, PEP, jurisdiction or shell findings."]
 
 
 def rating_section(result: dict) -> str:
+    """The DRAFT rating. The status is on its own line, after a blank line, so markdown does not
+    fold it into the last reasons bullet."""
     level = result["level"].upper()
     if result["open_alerts"]:
         n = len(result["open_alerts"])
         head = (f"Provisional rating: {level}. Not final: {n} open alert{'s' if n > 1 else ''} "
-                "must be resolved by an analyst first. Status: pending_analyst_review.")
+                "must be cleared or resolved first.")
+        status = "Status: DRAFT (pending_analyst_review)"
     else:
-        head = f"Rating: {level}."
-    reasons = [f"- {r}" for r in result["reasons"]] or ["- No sanctions, PEP, jurisdiction or shell findings."]
-    return "\n".join([head, "Reasons:", *reasons, "Status: DRAFT."])
+        head, status = f"Rating: {level}.", "Status: DRAFT"
+    return "\n".join([head, "Reasons:", *_reasons(result["reasons"]), "", status])
+
+
+def final_rating_section(level: str, reasons: list[str], cleared: list[dict],
+                         cleared_by: dict[str, list[str]], note: str) -> str:
+    """The FINAL rating: no 'provisional', the cleared alerts with who cleared them, the approver
+    note, and the status once, on its own line."""
+    lines = [f"Final rating: {level.upper()}", "Reasons:", *_reasons(reasons)]
+    if cleared:
+        lines += ["", "Cleared alerts:"]
+        for a in cleared:
+            who = cleared_by.get(a["id"]) or []
+            lines.append(f"- {a['id']}: cleared by {names_text(who) if who else 'the approver'}")
+    lines += ["", f"Approver note: {note or '(none)'}", "", "Status: FINAL"]
+    return "\n".join(lines)
+
+
+def decision_prompt(result: dict) -> str:
+    """The closing question, written by code. No angle brackets: markdown would hide them."""
+    alerts = result["open_alerts"]
+    if not alerts:
+        return "Reply with your decision: approve (you can add a note), or reject."
+    text = ("Reply with your decision: reject, or approve and clear every open alert by its id, "
+            "for example: approve and clear A1, note: checked the registry extract.")
+    if any(a["kind"] == "possible_match" for a in alerts):
+        text += (" Clearing a possible-match alert needs two different named reviewers, for "
+                 "example: approve and clear A1, reviewers: Ana, Marko, note: checked the "
+                 "registry extract.")
+    return text
 
 
 def build_sections(result: dict, root_company: dict, today: date) -> dict:
@@ -104,6 +154,7 @@ def build_sections(result: dict, root_company: dict, today: date) -> dict:
         "company": company_section(root_company, result["chain"]),
         "screening": screening_section(result["screened"], result["unscreened"]),
         "indicators": indicators_section(result["indicators"], today),
-        "open_alerts": alerts_section(result["open_alerts"]),
+        "alerts": alerts_section(result["open_alerts"]),
         "rating": rating_section(result),
+        "decision_prompt": decision_prompt(result),
     }

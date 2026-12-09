@@ -28,8 +28,8 @@ def assess_risk(reg_no: str, tool_context: ToolContext) -> dict:
         - "ok" or "pending_analyst_review": "level" (low, medium, high), "provisional"
           (true when alerts are open), "reasons", "open_alerts", "missing" (company_lookup and
           sanctions_check calls still to make: do them and call assess_risk again), "policy_queries"
-          (the ONLY policy searches to run; none means run none) and "report_sections" (paste
-          these verbatim into the report). With open alerts the rating is not final.
+          (the ONLY policy searches to run; none means run none) and "report_sections" (company,
+          screening, indicators, alerts, rating, decision_prompt: paste these verbatim). With open alerts the rating is not final.
         - "unknown_company": reg_no was never looked up.
     """
     state = tool_context.state

@@ -18,7 +18,8 @@ from agents.kyc_agent.tools.finalize_report import check_citations
 from evals.ground_truth import BY_PROMPT, FORBIDDEN_REGEX, HEADINGS, POLICY_ONLY_WORDS
 
 DETAILS = Path(__file__).with_name("results") / "check_details.jsonl"
-SECTIONS = ["company", "screening", "indicators", "open_alerts", "rating"]
+SECTIONS = ["company", "screening", "indicators", "alerts", "rating",
+            "decision_prompt"]
 DOC_ID = re.compile(r"\(([\w\-]+\.md)\)")
 RATING_LINE = re.compile(r"(Provisional rating|Rating): (LOW|MEDIUM|HIGH)")
 
