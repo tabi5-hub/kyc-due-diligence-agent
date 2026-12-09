@@ -144,3 +144,33 @@ def test_tracing_adds_the_namer_once(monkeypatch):
     tracing._add_trace_namer()
     tracing._add_trace_namer()
     assert len(added) == 1 and isinstance(added[0], tracing.TraceNamer)
+
+
+def test_adk_eval_can_load_the_agent(monkeypatch):
+    """`adk eval` imports <agent dir>/__init__.py under the module name 'agent'."""
+    import sys
+    from pathlib import Path
+
+    from google.adk.cli.cli_eval import _get_agent_module
+
+    monkeypatch.setenv("KYC_MODEL", "model-name-from-env")
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    path = Path(__file__).resolve().parents[1] / "agents" / "kyc_agent"
+    before = set(sys.modules)
+    try:
+        module = _get_agent_module(str(path))
+        holder = getattr(module, "agent", module)
+        assert hasattr(holder, "root_agent") and holder.root_agent.name == "kyc_agent"
+    finally:
+        for name in set(sys.modules) - before:
+            sys.modules.pop(name, None)
+        sys.modules.pop("agent", None)
+
+
+def test_importing_the_tools_does_not_need_the_model_env(monkeypatch):
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in __import__("os").environ.items() if k != "KYC_MODEL"}
+    code = "import agents.kyc_agent.tools.company_lookup"
+    assert subprocess.run([sys.executable, "-c", code], env=env).returncode == 0
