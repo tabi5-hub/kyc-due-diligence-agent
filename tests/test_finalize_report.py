@@ -311,3 +311,10 @@ def test_rate_limiter_spaces_calls_and_is_off_by_default(monkeypatch):
     limiter(None, None)
     limiter(None, None)
     assert slept == [5.0, 10.0]
+
+
+@pytest.mark.parametrize("decoration", ["***", "---", "___", "* * *"])
+def test_markdown_rules_are_not_actions(decoration):
+    actions = f"None: no policy text was retrieved.\n{decoration}"
+    assert check_citations("", actions, {})["ok"]
+    assert not check_citations("", f"- Act\n{decoration}", {})["ok"]  # the real action still needs a citation

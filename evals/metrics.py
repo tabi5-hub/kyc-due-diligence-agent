@@ -81,8 +81,13 @@ def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None
 
     queries = [str((c.args or {}).get("query", "")) for c in by_name("company_lookup")]
     keys = {q.casefold().replace(" ", "") for q in queries} | {normalize_name(q) for q in queries}
-    check("lookups", [f"no company_lookup for {w}" for w in case["must_lookup"]
-                      if w.casefold().replace(" ", "") not in keys and normalize_name(w) not in keys])
+    def looked_up(w: str) -> bool:
+        if w.casefold().replace(" ", "") in keys or normalize_name(w) in keys:
+            return True
+        # The prompt names the company, so the agent may rightly look the root up by name.
+        return w == case["root"] and normalize_name(case["company"]) in keys
+
+    check("lookups", [f"no company_lookup for {w}" for w in case["must_lookup"] if not looked_up(w)])
 
     # The trajectory metric ignores args, so the key owner lookups are checked here by name.
     asked = {q.casefold().replace(" ", "") for q in queries}

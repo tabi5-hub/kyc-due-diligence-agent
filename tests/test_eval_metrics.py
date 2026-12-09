@@ -311,3 +311,22 @@ def test_policy_and_actions_citations_use_the_same_check_as_finalize_report():
     bad = text.replace(f"({DOC})).", "(policy-made-up.md)).")
     assert "citations_and_actions" in failures(case, text=bad)
     assert not check_citations("", "- Act (policy-made-up.md).", {DOC: "t"})["ok"]
+
+
+def test_root_company_may_be_looked_up_by_name_or_by_reg_no():
+    case = case_by_id("01")
+    u, r, _ = synthetic_run(case)
+    by_name = [types.FunctionCall(name="company_lookup", args={"query": case["company"]})
+               if c.name == "company_lookup" else c for c in u]
+    assert "lookups" not in failures(case, uses=by_name, resps=r)
+    neither = [types.FunctionCall(name="company_lookup", args={"query": "Something Else Ltd"})
+               if c.name == "company_lookup" else c for c in u]
+    assert "lookups" in failures(case, uses=neither, resps=r)
+
+
+def test_chain_owner_lookup_by_name_does_not_satisfy_the_reg_no_check():
+    case = case_by_id("07")  # BRL-7700206 must be looked up by reg no; the name is not enough
+    u, r, _ = synthetic_run(case)
+    swapped = [types.FunctionCall(name="company_lookup", args={"query": "Windmere Group Holdings SA"})
+               if c.name == "company_lookup" and c.args["query"] == "BRL-7700206" else c for c in u]
+    assert "lookups" in failures(case, uses=swapped, resps=r)
