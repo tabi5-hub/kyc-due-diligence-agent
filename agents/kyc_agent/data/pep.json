@@ -1,0 +1,67 @@
+{
+  "list_name": "Fictional PEP list (mock)",
+  "persons": [
+    {
+      "id": "PEP-001",
+      "name": "Helena Brandt-Ouwerkerk",
+      "aliases": [
+        "Helena Brandt",
+        "H. Brandt-Ouwerkerk"
+      ],
+      "dob": "1962-09-09",
+      "country": "Estavia",
+      "position": "Former Minister of Infrastructure",
+      "status": "former",
+      "left_office": "2023-05-31",
+      "category": "pep"
+    },
+    {
+      "id": "PEP-002",
+      "name": "Raimund Altenhoff",
+      "aliases": [],
+      "dob": "1957-03-03",
+      "country": "Estavia",
+      "position": "Governor, Estavian Central Bank",
+      "status": "current",
+      "left_office": null,
+      "category": "pep"
+    },
+    {
+      "id": "PEP-003",
+      "name": "Sibylla Montrose-Achebe",
+      "aliases": [
+        "Sibylla Montrose"
+      ],
+      "dob": "1970-06-19",
+      "country": "Pellonia",
+      "position": "Member of Parliament",
+      "status": "current",
+      "left_office": null,
+      "category": "pep"
+    },
+    {
+      "id": "PEP-004",
+      "name": "Darius Kell-Ventimiglia",
+      "aliases": [
+        "D. Kell"
+      ],
+      "dob": "1964-10-27",
+      "country": "Kerovia",
+      "position": "Head of State Oil Company",
+      "status": "current",
+      "left_office": null,
+      "category": "pep"
+    },
+    {
+      "id": "PEP-005",
+      "name": "Nerys Ouwerkerk-Pelham",
+      "aliases": [],
+      "dob": "1990-02-14",
+      "country": "Estavia",
+      "position": "Daughter of PEP-001",
+      "status": "current",
+      "left_office": null,
+      "category": "relative_close_associate"
+    }
+  ]
+}

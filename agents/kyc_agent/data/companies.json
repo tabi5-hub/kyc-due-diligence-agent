@@ -1,0 +1,788 @@
+{
+  "companies": [
+    {
+      "reg_no": "NRL-0100101",
+      "name": "Harbourlight Logistics Ltd",
+      "country": "Norland",
+      "incorporation_date": "2009-03-12",
+      "activity": "Road and sea freight forwarding",
+      "employees": 148,
+      "status": "active",
+      "registered_address": "14 Quay Street, Northport, Norland",
+      "directors": [
+        {
+          "name": "Ingrid Salomonsen",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1971-05-02",
+          "nominee": false
+        },
+        {
+          "name": "Pieter Lindqvist",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1968-11-23",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Ingrid Salomonsen",
+          "type": "person",
+          "pct": 55,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Pieter Lindqvist",
+          "type": "person",
+          "pct": 45,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100102",
+      "name": "Brightwater Dental Group Ltd",
+      "country": "Norland",
+      "incorporation_date": "2014-07-01",
+      "activity": "Dental clinics",
+      "employees": 62,
+      "status": "active",
+      "registered_address": "3 Mill Lane, Northport, Norland",
+      "directors": [
+        {
+          "name": "Odalys Marenfeld",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1980-01-19",
+          "nominee": false
+        },
+        {
+          "name": "Corin Vaskell",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1977-09-30",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Odalys Marenfeld",
+          "type": "person",
+          "pct": 70,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Corin Vaskell",
+          "type": "person",
+          "pct": 30,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100103",
+      "name": "Alder & Finch Architects LLP",
+      "country": "Norland",
+      "incorporation_date": "2012-10-08",
+      "activity": "Architecture and interior design",
+      "employees": 23,
+      "status": "active",
+      "registered_address": "9 Elm Court, Eastvale, Norland",
+      "directors": [
+        {
+          "name": "Thessaly Brandvold",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1974-04-14",
+          "nominee": false
+        },
+        {
+          "name": "Rowan Ellerby",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1979-12-05",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Thessaly Brandvold",
+          "type": "person",
+          "pct": 50,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Rowan Ellerby",
+          "type": "person",
+          "pct": 50,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100104",
+      "name": "Copperleaf Bakeries Ltd",
+      "country": "Norland",
+      "incorporation_date": "2018-02-26",
+      "activity": "Industrial bakery and retail",
+      "employees": 87,
+      "status": "active",
+      "registered_address": "21 Granary Road, Eastvale, Norland",
+      "directors": [
+        {
+          "name": "Hannelore Quist",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1983-06-11",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Hannelore Quist",
+          "type": "person",
+          "pct": 100,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100105",
+      "name": "Meridian Solar Installations Ltd",
+      "country": "Norland",
+      "incorporation_date": "2020-05-18",
+      "activity": "Rooftop solar installation",
+      "employees": 41,
+      "status": "active",
+      "registered_address": "5 Sunfield Way, Westmark, Norland",
+      "directors": [
+        {
+          "name": "Bastian Okonkwo-Lund",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1985-08-27",
+          "nominee": false
+        },
+        {
+          "name": "Ysolde Pratchard",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1990-03-03",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Bastian Okonkwo-Lund",
+          "type": "person",
+          "pct": 60,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Ysolde Pratchard",
+          "type": "person",
+          "pct": 40,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "EST-5520011",
+      "name": "Quillon Software GmbH",
+      "country": "Estavia",
+      "incorporation_date": "2016-09-15",
+      "activity": "Business software development",
+      "employees": 36,
+      "status": "active",
+      "registered_address": "Marktplatz 7, Hallendorf, Estavia",
+      "directors": [
+        {
+          "name": "Matthias Rennhoff",
+          "role": "Managing Director",
+          "nationality": "Estavia",
+          "dob": "1982-02-09",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Matthias Rennhoff",
+          "type": "person",
+          "pct": 65,
+          "nationality": "Estavia",
+          "reg_no": null
+        },
+        {
+          "name": "Liesel Aldershof",
+          "type": "person",
+          "pct": 35,
+          "nationality": "Estavia",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100107",
+      "name": "Saltmarsh Fisheries Ltd",
+      "country": "Norland",
+      "incorporation_date": "2005-11-30",
+      "activity": "Fish processing and wholesale",
+      "employees": 119,
+      "status": "active",
+      "registered_address": "Dock 4, Northport, Norland",
+      "directors": [
+        {
+          "name": "Gudrun Halvarsen",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1966-07-21",
+          "nominee": false
+        },
+        {
+          "name": "Tobias Wrenfield",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1970-10-10",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Gudrun Halvarsen",
+          "type": "person",
+          "pct": 50,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Tobias Wrenfield",
+          "type": "person",
+          "pct": 50,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100108",
+      "name": "Tern Valley Farms Ltd",
+      "country": "Norland",
+      "incorporation_date": "2011-04-04",
+      "activity": "Arable and dairy farming",
+      "employees": 54,
+      "status": "active",
+      "registered_address": "Tern Valley Road, Westmark, Norland",
+      "directors": [
+        {
+          "name": "Fenwick Aldous",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1973-01-15",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Fenwick Aldous",
+          "type": "person",
+          "pct": 100,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "BRL-7700304",
+      "name": "Ironbridge Fabrication SA",
+      "country": "Brelland",
+      "incorporation_date": "2007-06-22",
+      "activity": "Structural steel fabrication",
+      "employees": 203,
+      "status": "active",
+      "registered_address": "12 Rue des Forges, Tervaux, Brelland",
+      "directors": [
+        {
+          "name": "Camille Vauderon",
+          "role": "President",
+          "nationality": "Brelland",
+          "dob": "1969-12-12",
+          "nominee": false
+        },
+        {
+          "name": "Anselmo Dufresne",
+          "role": "Director",
+          "nationality": "Brelland",
+          "dob": "1972-05-06",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Camille Vauderon",
+          "type": "person",
+          "pct": 40,
+          "nationality": "Brelland",
+          "reg_no": null
+        },
+        {
+          "name": "Anselmo Dufresne",
+          "type": "person",
+          "pct": 35,
+          "nationality": "Brelland",
+          "reg_no": null
+        },
+        {
+          "name": "Delphine Marchetti",
+          "type": "person",
+          "pct": 25,
+          "nationality": "Brelland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100110",
+      "name": "Lumen Paediatric Clinics Ltd",
+      "country": "Norland",
+      "incorporation_date": "2015-08-17",
+      "activity": "Private paediatric clinics",
+      "employees": 78,
+      "status": "active",
+      "registered_address": "88 Willow Avenue, Northport, Norland",
+      "directors": [
+        {
+          "name": "Isidore Fairweather",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1976-03-29",
+          "nominee": false
+        },
+        {
+          "name": "Maren Oyelaran",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1981-11-08",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Isidore Fairweather",
+          "type": "person",
+          "pct": 60,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Maren Oyelaran",
+          "type": "person",
+          "pct": 40,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100111",
+      "name": "Oakheart Hospitality Group Ltd",
+      "country": "Norland",
+      "incorporation_date": "2013-01-09",
+      "activity": "Hotels and restaurants",
+      "employees": 264,
+      "status": "active",
+      "registered_address": "1 Harbour Parade, Northport, Norland",
+      "directors": [
+        {
+          "name": "Leopold Vastergaard",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1964-09-18",
+          "nominee": false
+        },
+        {
+          "name": "Philippa Strand",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1975-02-24",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Oakheart Holdings Ltd",
+          "type": "company",
+          "pct": 100,
+          "nationality": "Norland",
+          "reg_no": "NRL-0100112"
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100112",
+      "name": "Oakheart Holdings Ltd",
+      "country": "Norland",
+      "incorporation_date": "2013-01-02",
+      "activity": "Holding company, no operations",
+      "employees": 0,
+      "status": "active",
+      "registered_address": "1 Harbour Parade, Northport, Norland",
+      "directors": [
+        {
+          "name": "Leopold Vastergaard",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1964-09-18",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Leopold Vastergaard",
+          "type": "person",
+          "pct": 80,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Philippa Strand",
+          "type": "person",
+          "pct": 20,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "PEL-3300217",
+      "name": "Pinewood Education Ltd",
+      "country": "Pellonia",
+      "incorporation_date": "2010-09-01",
+      "activity": "Private schools and tutoring",
+      "employees": 132,
+      "status": "active",
+      "registered_address": "Schoolweg 2, Veldhaven, Pellonia",
+      "directors": [
+        {
+          "name": "Anneke Brouwhaus",
+          "role": "Director",
+          "nationality": "Pellonia",
+          "dob": "1967-04-04",
+          "nominee": false
+        },
+        {
+          "name": "Joaquim Delacroix-Mbeki",
+          "role": "Director",
+          "nationality": "Pellonia",
+          "dob": "1972-08-16",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Anneke Brouwhaus",
+          "type": "person",
+          "pct": 51,
+          "nationality": "Pellonia",
+          "reg_no": null
+        },
+        {
+          "name": "Joaquim Delacroix-Mbeki",
+          "type": "person",
+          "pct": 49,
+          "nationality": "Pellonia",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "MER-9100420",
+      "name": "Marlowe Freight Brokers Ltd",
+      "country": "Meridia",
+      "incorporation_date": "2017-12-12",
+      "activity": "Freight brokerage",
+      "employees": 29,
+      "status": "active",
+      "registered_address": "Pier 9, Port Meridia, Meridia",
+      "directors": [
+        {
+          "name": "Evander Kolbe",
+          "role": "Director",
+          "nationality": "Meridia",
+          "dob": "1984-10-01",
+          "nominee": false
+        },
+        {
+          "name": "Sunniva Tarkington",
+          "role": "Director",
+          "nationality": "Meridia",
+          "dob": "1987-07-07",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Evander Kolbe",
+          "type": "person",
+          "pct": 50,
+          "nationality": "Meridia",
+          "reg_no": null
+        },
+        {
+          "name": "Sunniva Tarkington",
+          "type": "person",
+          "pct": 50,
+          "nationality": "Meridia",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100201",
+      "name": "Vantor Energy Services Ltd",
+      "country": "Norland",
+      "incorporation_date": "2019-03-25",
+      "activity": "Oilfield equipment supply",
+      "employees": 57,
+      "status": "active",
+      "registered_address": "40 Refinery Road, Northport, Norland",
+      "directors": [
+        {
+          "name": "Gwendolen Aspinall",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1978-06-06",
+          "nominee": false
+        },
+        {
+          "name": "Anselm Korvath",
+          "role": "Director",
+          "nationality": "Zandoria",
+          "dob": "1966-02-17",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Anselm Korvath",
+          "type": "person",
+          "pct": 60,
+          "nationality": "Zandoria",
+          "reg_no": null
+        },
+        {
+          "name": "Gwendolen Aspinall",
+          "type": "person",
+          "pct": 40,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "EST-5520202",
+      "name": "Calloway Civic Engineering GmbH",
+      "country": "Estavia",
+      "incorporation_date": "2008-05-19",
+      "activity": "Public infrastructure contracting",
+      "employees": 310,
+      "status": "active",
+      "registered_address": "Bahnhofstrasse 30, Hallendorf, Estavia",
+      "directors": [
+        {
+          "name": "Helena Brandt-Ouwerkerk",
+          "role": "Director",
+          "nationality": "Estavia",
+          "dob": "1962-09-09",
+          "nominee": false
+        },
+        {
+          "name": "Rudolf Nachtigall",
+          "role": "Managing Director",
+          "nationality": "Estavia",
+          "dob": "1970-01-31",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Rudolf Nachtigall",
+          "type": "person",
+          "pct": 55,
+          "nationality": "Estavia",
+          "reg_no": null
+        },
+        {
+          "name": "Calloway Family Trust",
+          "type": "person",
+          "pct": 45,
+          "nationality": "Estavia",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "ICA-0044871",
+      "name": "Blue Heron Trading Corp",
+      "country": "Islas Calderas",
+      "incorporation_date": "2026-09-14",
+      "activity": "General trading (unspecified)",
+      "employees": 0,
+      "status": "active",
+      "registered_address": "Suite 12, Palm Court, Port Calderas, Islas Calderas",
+      "directors": [
+        {
+          "name": "Nominee Director One Ltd",
+          "role": "Director",
+          "nationality": "Islas Calderas",
+          "dob": null,
+          "nominee": true
+        },
+        {
+          "name": "Nominee Director Two Ltd",
+          "role": "Director",
+          "nationality": "Islas Calderas",
+          "dob": null,
+          "nominee": true
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Calderas Nominee Services Ltd",
+          "type": "company",
+          "pct": 100,
+          "nationality": "Islas Calderas",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100204",
+      "name": "Orlake Marine Holdings Ltd",
+      "country": "Norland",
+      "incorporation_date": "2006-08-14",
+      "activity": "Marina operation and boat storage",
+      "employees": 44,
+      "status": "active",
+      "registered_address": "2 Marina Drive, Northport, Norland",
+      "directors": [
+        {
+          "name": "Henrik Sandvold",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1969-03-17",
+          "nominee": false
+        },
+        {
+          "name": "Aurelie Tindall",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1974-12-02",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Henrik Sandvold",
+          "type": "person",
+          "pct": 70,
+          "nationality": "Norland",
+          "reg_no": null
+        },
+        {
+          "name": "Aurelie Tindall",
+          "type": "person",
+          "pct": 30,
+          "nationality": "Norland",
+          "reg_no": null
+        }
+      ]
+    },
+    {
+      "reg_no": "NRL-0100205",
+      "name": "Windmere Components Ltd",
+      "country": "Norland",
+      "incorporation_date": "2015-10-20",
+      "activity": "Wind turbine component manufacturing",
+      "employees": 96,
+      "status": "active",
+      "registered_address": "Unit 6 Turbine Park, Westmark, Norland",
+      "directors": [
+        {
+          "name": "Caspian Holloway",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1981-05-13",
+          "nominee": false
+        },
+        {
+          "name": "Dorothea Ainsley",
+          "role": "Director",
+          "nationality": "Norland",
+          "dob": "1983-09-25",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Windmere Group Holdings SA",
+          "type": "company",
+          "pct": 100,
+          "nationality": "Brelland",
+          "reg_no": "BRL-7700206"
+        }
+      ]
+    },
+    {
+      "reg_no": "BRL-7700206",
+      "name": "Windmere Group Holdings SA",
+      "country": "Brelland",
+      "incorporation_date": "2015-09-01",
+      "activity": "Holding company",
+      "employees": 3,
+      "status": "active",
+      "registered_address": "4 Place du Marche, Tervaux, Brelland",
+      "directors": [
+        {
+          "name": "Lucien Barbaroux",
+          "role": "Director",
+          "nationality": "Brelland",
+          "dob": "1971-08-08",
+          "nominee": false
+        },
+        {
+          "name": "Odette Ferrand",
+          "role": "Director",
+          "nationality": "Brelland",
+          "dob": "1975-01-26",
+          "nominee": false
+        }
+      ],
+      "beneficial_owners": [
+        {
+          "name": "Tomas Reinhardt-Vask",
+          "type": "person",
+          "pct": 70,
+          "nationality": "Zandoria",
+          "reg_no": null
+        },
+        {
+          "name": "Lucien Barbaroux",
+          "type": "person",
+          "pct": 30,
+          "nationality": "Brelland",
+          "reg_no": null
+        }
+      ]
+    }
+  ]
+}

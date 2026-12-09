@@ -1,0 +1,42 @@
+{
+  "list_name": "Northwind Bank high-risk jurisdictions (mock)",
+  "jurisdictions": [
+    {
+      "country": "Zandoria",
+      "risk_level": "very_high",
+      "sanctioned_territory": true,
+      "reasons": [
+        "Comprehensive sanctions regime",
+        "State-linked proliferation and evasion"
+      ]
+    },
+    {
+      "country": "Kerovia",
+      "risk_level": "very_high",
+      "sanctioned_territory": false,
+      "reasons": [
+        "Strategic AML/CFT deficiencies",
+        "Proliferation finance concerns"
+      ]
+    },
+    {
+      "country": "Islas Calderas",
+      "risk_level": "high",
+      "sanctioned_territory": false,
+      "reasons": [
+        "Corporate secrecy",
+        "Nominee directors and shareholders common",
+        "Widely used for shell companies"
+      ]
+    },
+    {
+      "country": "Tarsonia",
+      "risk_level": "high",
+      "sanctioned_territory": false,
+      "reasons": [
+        "Terrorist financing risk",
+        "Weak beneficial ownership registry"
+      ]
+    }
+  ]
+}

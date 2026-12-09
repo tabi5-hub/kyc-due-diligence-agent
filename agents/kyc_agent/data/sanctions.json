@@ -1,0 +1,146 @@
+{
+  "list_name": "Fictional Consolidated Sanctions List (mock)",
+  "persons": [
+    {
+      "id": "SP-001",
+      "name": "Anselm Korvath",
+      "aliases": [
+        "Anselm Korvat",
+        "A. Korvath",
+        "Anselm K. Korvath"
+      ],
+      "dob": "1966-02-17",
+      "nationality": "Zandoria",
+      "programme": "Zandoria Regime",
+      "listed_on": "2022-03-01",
+      "reason": "Facilitating arms procurement"
+    },
+    {
+      "id": "SP-002",
+      "name": "Tomas Reinhardt-Vask",
+      "aliases": [
+        "Tomas Reinhardt Vask",
+        "Thomas Reinhardt-Vask",
+        "T. Reinhardt-Vask"
+      ],
+      "dob": "1959-11-30",
+      "nationality": "Zandoria",
+      "programme": "Zandoria Regime",
+      "listed_on": "2021-06-14",
+      "reason": "Asset misappropriation for the Zandorian state"
+    },
+    {
+      "id": "SP-003",
+      "name": "Mirela Dostanic-Kray",
+      "aliases": [
+        "Mirela Kray"
+      ],
+      "dob": "1975-04-22",
+      "nationality": "Kerovia",
+      "programme": "Kerovia Proliferation",
+      "listed_on": "2023-09-09",
+      "reason": "Proliferation finance"
+    },
+    {
+      "id": "SP-004",
+      "name": "Bohdan Ravensk",
+      "aliases": [
+        "Bogdan Ravensk"
+      ],
+      "dob": "1968-08-01",
+      "nationality": "Zandoria",
+      "programme": "Zandoria Regime",
+      "listed_on": "2022-03-01",
+      "reason": "Oligarch linked to the Zandorian state"
+    },
+    {
+      "id": "SP-005",
+      "name": "Osei Tankred-Nwosu",
+      "aliases": [
+        "O. T. Nwosu"
+      ],
+      "dob": "1981-01-12",
+      "nationality": "Tarsonia",
+      "programme": "Counter-terrorism",
+      "listed_on": "2024-02-20",
+      "reason": "Terrorist financing"
+    },
+    {
+      "id": "SP-006",
+      "name": "Yelena Marchak-Fedorin",
+      "aliases": [
+        "Elena Marchak"
+      ],
+      "dob": "1972-12-05",
+      "nationality": "Zandoria",
+      "programme": "Zandoria Regime",
+      "listed_on": "2022-05-18",
+      "reason": "Family member and associate of a listed person"
+    }
+  ],
+  "entities": [
+    {
+      "id": "SE-001",
+      "name": "Orlak Maritime Holdings",
+      "aliases": [
+        "Orlak Shipping",
+        "Orlak Marine Group"
+      ],
+      "country": "Zandoria",
+      "reg_no": "ZAN-8800113",
+      "programme": "Zandoria Regime",
+      "listed_on": "2022-03-01",
+      "reason": "Ship operator moving sanctioned cargo"
+    },
+    {
+      "id": "SE-002",
+      "name": "Zandor Petrochemical Export JSC",
+      "aliases": [
+        "Zandor Petrochem",
+        "ZPE JSC"
+      ],
+      "country": "Zandoria",
+      "reg_no": "ZAN-4400921",
+      "programme": "Zandoria Regime",
+      "listed_on": "2022-03-01",
+      "reason": "State energy exporter"
+    },
+    {
+      "id": "SE-003",
+      "name": "Kestrel Arms Brokerage",
+      "aliases": [
+        "Kestrel Defence Brokers"
+      ],
+      "country": "Kerovia",
+      "reg_no": "KER-1900554",
+      "programme": "Kerovia Proliferation",
+      "listed_on": "2023-09-09",
+      "reason": "Illicit arms brokering"
+    },
+    {
+      "id": "SE-004",
+      "name": "Tarsonian Relief Front",
+      "aliases": [
+        "TRF",
+        "Tarson Relief Front"
+      ],
+      "country": "Tarsonia",
+      "reg_no": null,
+      "programme": "Counter-terrorism",
+      "listed_on": "2024-02-20",
+      "reason": "Front organisation for terrorist financing"
+    },
+    {
+      "id": "SE-005",
+      "name": "Vostrel Trading House",
+      "aliases": [
+        "Vostrel Trade"
+      ],
+      "country": "Zandoria",
+      "reg_no": "ZAN-5100777",
+      "programme": "Zandoria Regime",
+      "listed_on": "2022-05-18",
+      "reason": "Sanctions evasion network"
+    }
+  ]
+}
