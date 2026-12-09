@@ -1,0 +1,16 @@
+{
+  "criteria": {
+    "tool_trajectory_avg_score": {
+      "threshold": 1.0,
+      "match_type": "ANY_ORDER",
+      "ignore_args": true
+    },
+    "kyc_checks": 1.0
+  },
+  "custom_metrics": {
+    "kyc_checks": {
+      "code_config": {"name": "evals.metrics.kyc_checks"},
+      "description": "Deterministic checks (no LLM judge): lookups, screened names, assess_risk result, policy queries, report sections pasted verbatim, no forbidden claims, citations real, no finalize_report in turn 1."
+    }
+  }
+}

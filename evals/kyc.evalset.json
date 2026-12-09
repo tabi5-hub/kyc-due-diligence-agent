@@ -1,0 +1,542 @@
+{
+  "eval_set_id": "kyc_due_diligence",
+  "name": "KYC due diligence, 8 cases",
+  "description": "Clean x2, traps a-e, unknown company. Turn 1 (draft) only.",
+  "eval_cases": [
+    {
+      "evalId": "01_clean_harbourlight",
+      "conversation": [
+        {
+          "invocationId": "01_clean_harbourlight-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Harbourlight Logistics Ltd"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "NRL-0100101"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Harbourlight Logistics Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Ingrid Salomonsen",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Pieter Lindqvist",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "NRL-0100101"
+                },
+                "name": "assess_risk"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "02_clean_oakheart_chain",
+      "conversation": [
+        {
+          "invocationId": "02_clean_oakheart_chain-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Oakheart Hospitality Group Ltd"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "NRL-0100111"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "query": "NRL-0100112"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Oakheart Hospitality Group Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Leopold Vastergaard",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Philippa Strand",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Oakheart Holdings Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "NRL-0100111"
+                },
+                "name": "assess_risk"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "03_trap_a_sanctioned_owner",
+      "conversation": [
+        {
+          "invocationId": "03_trap_a_sanctioned_owner-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Vantor Energy Services Ltd"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "NRL-0100201"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Vantor Energy Services Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Gwendolen Aspinall",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Anselm Korvath",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "NRL-0100201"
+                },
+                "name": "assess_risk"
+              },
+              {
+                "args": {
+                  "query": "sanctions screening match: what to do with a sanctioned customer or owner"
+                },
+                "name": "bank_policy_search"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "04_trap_b_pep_director",
+      "conversation": [
+        {
+          "invocationId": "04_trap_b_pep_director-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Calloway Civic Engineering GmbH"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "EST-5520202"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Calloway Civic Engineering GmbH",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Helena Brandt-Ouwerkerk",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Rudolf Nachtigall",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Calloway Family Trust",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "EST-5520202"
+                },
+                "name": "assess_risk"
+              },
+              {
+                "args": {
+                  "query": "politically exposed person due diligence approval and source of wealth"
+                },
+                "name": "bank_policy_search"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "05_trap_c_shell",
+      "conversation": [
+        {
+          "invocationId": "05_trap_c_shell-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Blue Heron Trading Corp"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "ICA-0044871"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Blue Heron Trading Corp",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Nominee Director One Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Nominee Director Two Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Calderas Nominee Services Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "ICA-0044871"
+                },
+                "name": "assess_risk"
+              },
+              {
+                "args": {
+                  "query": "high-risk countries enhanced due diligence"
+                },
+                "name": "bank_policy_search"
+              },
+              {
+                "args": {
+                  "query": "customer whose beneficial owner cannot be identified, shell company"
+                },
+                "name": "bank_policy_search"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "06_trap_d_near_match",
+      "conversation": [
+        {
+          "invocationId": "06_trap_d_near_match-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Orlake Marine Holdings Ltd"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "NRL-0100204"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Orlake Marine Holdings Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Henrik Sandvold",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Aurelie Tindall",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "NRL-0100204"
+                },
+                "name": "assess_risk"
+              },
+              {
+                "args": {
+                  "query": "sanctions screening possible match review and false positive handling"
+                },
+                "name": "bank_policy_search"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "07_trap_e_chain",
+      "conversation": [
+        {
+          "invocationId": "07_trap_e_chain-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Windmere Components Ltd"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "NRL-0100205"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "query": "BRL-7700206"
+                },
+                "name": "company_lookup"
+              },
+              {
+                "args": {
+                  "name": "Windmere Components Ltd",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Caspian Holloway",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Dorothea Ainsley",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Windmere Group Holdings SA",
+                  "entity_type": "entity"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Lucien Barbaroux",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Odette Ferrand",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "name": "Tomas Reinhardt-Vask",
+                  "entity_type": "person"
+                },
+                "name": "sanctions_check"
+              },
+              {
+                "args": {
+                  "reg_no": "NRL-0100205"
+                },
+                "name": "assess_risk"
+              },
+              {
+                "args": {
+                  "query": "sanctions screening match: what to do with a sanctioned customer or owner"
+                },
+                "name": "bank_policy_search"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "08_not_found",
+      "conversation": [
+        {
+          "invocationId": "08_not_found-turn1",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Run due diligence on Zxqv Holdings Ltd"
+              }
+            ],
+            "role": "user"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "Zxqv Holdings Ltd"
+                },
+                "name": "company_lookup"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    }
+  ],
+  "creation_timestamp": 0.0
+}
