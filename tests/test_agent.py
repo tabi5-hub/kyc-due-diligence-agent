@@ -107,3 +107,40 @@ def test_tracing_instruments_once(monkeypatch):
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk")
     assert tracing.init_tracing() and tracing.init_tracing()  # second call = reload
     assert calls == ["client", "instrument"]
+
+
+def test_trace_namer_names_every_span():
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from agents.kyc_agent.tracing import TRACE_NAME, TraceNamer
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(TraceNamer())
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer("test")
+    with tracer.start_as_current_span("invocation [kyc_agent]"):
+        with tracer.start_as_current_span("call_llm"):
+            pass
+    spans = exporter.get_finished_spans()
+    assert len(spans) == 2
+    assert {s.attributes["langfuse.trace.name"] for s in spans} == {TRACE_NAME}
+    assert TRACE_NAME == "kyc-due-diligence"
+
+
+def test_tracing_adds_the_namer_once(monkeypatch):
+    from agents.kyc_agent import tracing
+
+    added = []
+
+    class Provider:
+        def add_span_processor(self, processor):
+            added.append(processor)
+
+    provider = Provider()
+    monkeypatch.setattr(tracing.trace, "get_tracer_provider", lambda: provider)
+    tracing._add_trace_namer()
+    tracing._add_trace_namer()
+    assert len(added) == 1 and isinstance(added[0], tracing.TraceNamer)

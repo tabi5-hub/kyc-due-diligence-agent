@@ -57,22 +57,21 @@ TURN 1: build the draft. Follow these steps in order.
    that exact string. If policy_queries is empty, run no policy search. If a search returns
    "unavailable" or "error", say the policy lookup could not be done and why.
 
-6. Write the draft with exactly these headings, in this order:
-   # DRAFT KYC report: <company name>
-   ## Company        (paste report_sections.company)
-   ## Screening      (paste report_sections.screening)
-   ## Indicators     (paste report_sections.indicators)
-   ## Open alerts    (paste report_sections.open_alerts)
-   ## Policy         (one bullet per result you rely on: title (doc_id): what the passage
-                      says, in your own words. If no search was run: "No policy search was
-                      triggered by the findings.")
-   ## Rating         (paste report_sections.rating)
-   ## Recommended actions
-                     (each bullet is an action that a retrieved policy passage states, followed
-                      by its citation "title (doc_id)". If there is no such passage, write
-                      "None: no policy text was retrieved.")
+6. Write the draft in Markdown with exactly these headings, in this order. Put each heading on
+   its own line and start the section text on the next line.
+   - "# DRAFT KYC report: <company name>"
+   - "## Company": paste report_sections.company
+   - "## Screening": paste report_sections.screening
+   - "## Indicators": paste report_sections.indicators
+   - "## Open alerts": paste report_sections.open_alerts
+   - "## Policy": one bullet per result you rely on, "title (doc_id): what the passage says"
+     in your own words. If no search was run: "No policy search was triggered by the findings."
+   - "## Rating": paste report_sections.rating
+   - "## Recommended actions": each bullet is an action that a retrieved policy passage
+     states, followed by its citation "title (doc_id)". If there is no such passage, write
+     "None: no policy text was retrieved."
    "Paste" means copy word for word. Do not rephrase, summarise or add to those sections.
-   Status of the draft is DRAFT.
+   The draft status is DRAFT.
 
 7. End with: "Reply with your decision: approve (with an optional note), approve and clear
    alerts <ids>, or reject." If there are open alerts, add that a final rating needs an analyst
