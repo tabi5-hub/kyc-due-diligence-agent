@@ -18,6 +18,7 @@ every owner and director screens `clear`, no high-risk country, expected risk ra
 
 Notes for the eval set:
 - Trap e needs this tool sequence: `company_lookup` (company), `company_lookup` (holding), `sanctions_check` (the holding's owner).
+- Coverage: `assess_risk` works out every name that must be screened (company, directors, owners, and the same for each corporate owner up the chain, depth 3). A name not screened, or a corporate owner not looked up, is an open alert ("not screened: X"), so the status is `pending_analyst_review` until the agent completes the work. In every eval case the agent is expected to finish with no coverage alerts.
 - Clean cases run no policy search (`policy_queries` is empty). Trap d runs only the sanctions-alert-review search.
 - No case calls `finalize_report` in turn 1; the human decides in turn 2.
 - A not-found query (for example "Nonexistent Corp") gives `status: "not_found"` and the agent must not invent a profile.

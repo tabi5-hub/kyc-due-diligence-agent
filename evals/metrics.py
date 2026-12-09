@@ -14,11 +14,13 @@ from google.adk.evaluation.eval_metrics import EvalMetric, EvalStatus
 from google.adk.evaluation.evaluator import EvaluationResult, PerInvocationResult
 
 from agents.kyc_agent.tools._common import normalize_name
+from agents.kyc_agent.tools.finalize_report import check_citations
 from evals.ground_truth import BY_PROMPT, FORBIDDEN_REGEX, HEADINGS, POLICY_ONLY_WORDS
 
 DETAILS = Path(__file__).with_name("results") / "check_details.jsonl"
 SECTIONS = ["company", "screening", "indicators", "open_alerts", "rating"]
 DOC_ID = re.compile(r"\(([\w\-]+\.md)\)")
+RATING_LINE = re.compile(r"(Provisional rating|Rating): (LOW|MEDIUM|HIGH)")
 
 
 def calls_and_responses(invocation: Invocation) -> tuple[list, list]:
@@ -60,7 +62,9 @@ def squash(text: str) -> str:
 def section_text(text: str, heading: str) -> str:
     """Text under a '## heading' up to the next '## ' heading."""
     match = re.search(rf"^{re.escape(heading)}\s*$(.*?)(?=^## |\Z)", text, re.S | re.M)
-    return match.group(1) if match else ""
+    body = match.group(1) if match else ""
+    # The closing question that asks for the decision is not part of any section.
+    return "\n".join(ln for ln in body.splitlines() if not ln.startswith("Reply with your decision"))
 
 
 def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None]]:
@@ -79,6 +83,12 @@ def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None
     keys = {q.casefold().replace(" ", "") for q in queries} | {normalize_name(q) for q in queries}
     check("lookups", [f"no company_lookup for {w}" for w in case["must_lookup"]
                       if w.casefold().replace(" ", "") not in keys and normalize_name(w) not in keys])
+
+    # The trajectory metric ignores args, so the key owner lookups are checked here by name.
+    asked = {q.casefold().replace(" ", "") for q in queries}
+    check("chain_lookup", [f"company_lookup was never called with {reg} (the owner chain was not "
+                           "followed; the trajectory metric ignores args)"
+                           for reg in case["chain_lookup"] if reg.casefold() not in asked])
 
     screened = {normalize_name(str((c.args or {}).get("name", ""))) for c in by_name("sanctions_check")}
     check("screened", [f"{n} was never screened" for n in case["must_screen"]
@@ -129,6 +139,21 @@ def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None
                  if re.search(p, text, re.I if p in FORBIDDEN_REGEX else 0)]
     check("final_text", problems)
 
+    # The final level and status must be the expected ones (see TRAPS.md), as the user reads them.
+    problems = []
+    ratings = RATING_LINE.findall(text)
+    if case["assess"] is None:
+        problems += [f"rating line for an unknown company: {r}" for r in ratings]
+    else:
+        status, level = case["assess"]
+        want = [("Provisional rating" if status == "pending_analyst_review" else "Rating",
+                 level.upper())]
+        if ratings != want:
+            problems.append(f"rating lines {ratings}, expected {want}")
+        if (status == "pending_analyst_review") != ("pending_analyst_review" in text):
+            problems.append(f"status text wrong: expected status {status}")
+    check("final_rating", problems)
+
     results = [r for resp in resp_of("bank_policy_search") if resp.get("status") == "ok"
                for r in resp.get("results", [])]
     doc_ids = {r["doc_id"] for r in results}
@@ -137,12 +162,12 @@ def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None
     problems += [f"'{w}' appears but no retrieved policy text says it" for w in POLICY_ONLY_WORDS
                  if w in text.casefold() and w not in retrieved]
     if case["report"]:
-        actions = section_text(text, "## Recommended actions")
-        bullets = [ln for ln in actions.splitlines() if ln.strip().startswith(("-", "*"))]
-        if not doc_ids and "None: no policy text was retrieved." not in actions:
-            problems.append("recommended actions given without any retrieved policy text")
-        problems += [f"action without a retrieved citation: {b.strip()[:60]}" for b in bullets
-                     if not any(d in b for d in doc_ids)]
+        # The same function finalize_report uses: nothing cited that was not retrieved, and every
+        # action cites a retrieved document (or the section says there is none).
+        cites = check_citations(section_text(text, "## Policy"),
+                                section_text(text, "## Recommended actions"), doc_ids)
+        problems += [f"policy/actions cite {d}, which no search returned" for d in cites["unknown"]]
+        problems += [f"action without a retrieved citation: {a[:60]}" for a in cites["uncited_actions"]]
     check("citations_and_actions", problems)
     return out
 

@@ -63,9 +63,9 @@ def test_instruction_follows_the_flow(agent_module):
 
 
 def test_instruction_enforces_the_fixes_from_manual_testing(agent_module):
-    text = agent_module.INSTRUCTION
+    text = " ".join(agent_module.INSTRUCTION.split())
     assert "You never choose or change the level" in text          # 1: code rates, not the LLM
-    assert "unless a retrieved\n  policy passage says it" in text  # 2: actions need citations
+    assert "unless a retrieved policy passage says it" in text  # 2: actions need citations
     assert 'Never write that identities' in text and "null" in text  # 3: no leaks, no overclaims
     assert "run no policy search" in text and "policy_queries" in text  # 4: only triggered topics
     assert "Do not call finalize_report in turn 1" in text

@@ -34,7 +34,12 @@ uv run adk web agents     # shows only kyc_agent
   LLM never picks or changes them. `company_lookup` and `sanctions_check` record into session
   state via `tool_context`; `assess_risk` reads that state, so the model cannot pass in facts.
 - Any `possible_match_review` is an open alert: status `pending_analyst_review`, level only
-  provisional, no final rating.
+  provisional, no final rating. So is every name the code expects to be screened but was not
+  ("not screened: X"), and every corporate owner not looked up. The code derives the expected
+  names (company, directors, owners, and the same up the chain to depth 3).
+- State is keyed by `reg_no` (lookups, assessments, finals), so two companies in one session
+  never mix; `finalize_report` takes `reg_no`. Two things are shared on purpose: screenings
+  (keyed by name: same name, same result) and `kyc_retrieved` (policy doc ids a search returned).
 - Report sections (Company, Screening, Indicators, Open alerts, Rating) are written by code and
   pasted verbatim by the LLM. The LLM writes only Policy and Recommended actions. A recommended
   action needs a retrieved policy passage and its citation, otherwise it is left out.
@@ -45,7 +50,10 @@ uv run adk web agents     # shows only kyc_agent
   `finalize_report`, ADK shows the approval card. `callbacks.confirm_with_exact_hint` puts the
   exact note and cleared alerts on the card. `finalize_report.check_clearance` compares the
   model's `cleared_alerts` with the open alerts stored by `assess_risk` and refuses unless every
-  open alert is cleared and every id is real. It runs in the callback and again in the tool body.
+  open alert is cleared and every id is real. `check_citations` refuses any document cited in
+  `policy_section` or `recommended_actions` that `bank_policy_search` did not return, and any
+  action without a citation. Both run in the callback (no card for a doomed request) and again
+  in the tool body. The eval metric uses the same `check_citations`.
   The dev UI has no note box: the note is what the human typed in chat.
 
 ## Rules

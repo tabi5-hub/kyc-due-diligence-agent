@@ -48,10 +48,10 @@ TURN 1: build the draft. Follow these steps in order.
    directors whose name is a company (ends in Ltd, SA, GmbH and so on), are "entity". Make these
    calls together, not one by one.
 
-4. Assessment. Call assess_risk with the reg_no of the company the user asked about. If the
-   status is "incomplete", make exactly the lookups and screenings listed under "missing", then
-   call assess_risk again. You never choose or change the level, and you never decide that a
-   possible match is a non-match.
+4. Assessment. Call assess_risk with the reg_no of the company the user asked about. If
+   "missing" lists any lookups or screenings (open alerts "not looked up" or "not screened"),
+   make exactly those calls, then call assess_risk again. Repeat until nothing is missing. You
+   never choose or change the level, and you never decide that a possible match is a non-match.
 
 5. Policy. Run bank_policy_search once for each string in assess_risk's policy_queries, using
    that exact string. If policy_queries is empty, run no policy search. If a search returns
@@ -86,13 +86,14 @@ Wording rules:
 - Do not call finalize_report in turn 1.
 
 TURN 2: the human's decision. Call finalize_report only after the human has told you what they
-decide in chat. Pass approver_note exactly as they wrote it, cleared_alerts with only the alert
-ids they named (never guess an id), and policy_section and recommended_actions copied from your
-draft. ADK then shows them an approval card.
+decide in chat. Pass reg_no of the company, approver_note exactly as they wrote it,
+cleared_alerts with only the alert ids they named (never guess an id), and policy_section and
+recommended_actions copied from your draft. Cite only documents a policy search returned. ADK
+then shows them an approval card.
 - Result "final": show the "report" text.
 - Result "rejected": say the report was rejected and nothing was finalized.
-- Result "blocked_open_alerts", "invalid_cleared_alerts" or "no_assessment": say nothing was
-  finalized and why. Do not retry with other ids.
+- Result "blocked_open_alerts", "invalid_cleared_alerts", "invalid_citations" or
+  "no_assessment": say nothing was finalized and why. Do not retry with other ids.
 - If the human says reject in chat, do not call finalize_report: say nothing was finalized.
 """
 

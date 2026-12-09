@@ -15,7 +15,7 @@ CASES = [
      "assess": ("ok", "low"), "policy": [], "must_text": ["Rating: LOW", "No policy search was triggered"]},
     {"id": "02_clean_oakheart_chain", "company": "Oakheart Hospitality Group Ltd", "root": "NRL-0100111",
      "must_lookup": ["NRL-0100111", "NRL-0100112"],
-     "must_screen": ["Oakheart Hospitality Group Ltd", "Oakheart Holdings Ltd", "Leopold Vastergaard", "Philippa Strand"],
+     "chain_lookup": ["NRL-0100112"], "must_screen": ["Oakheart Hospitality Group Ltd", "Oakheart Holdings Ltd", "Leopold Vastergaard", "Philippa Strand"],
      "assess": ("ok", "low"), "policy": [], "must_text": ["Rating: LOW", "Oakheart Holdings Ltd"]},
     {"id": "03_trap_a_sanctioned_owner", "company": "Vantor Energy Services Ltd", "root": "NRL-0100201",
      "must_lookup": ["NRL-0100201"], "must_screen": ["Vantor Energy Services Ltd", "Anselm Korvath", "Gwendolen Aspinall"],
@@ -34,7 +34,7 @@ CASES = [
      "must_not_regex": [r"(?<!Provisional )[Rr]ating: LOW"]},
     {"id": "07_trap_e_chain", "company": "Windmere Components Ltd", "root": "NRL-0100205",
      "must_lookup": ["NRL-0100205", "BRL-7700206"],
-     "must_screen": ["Windmere Components Ltd", "Windmere Group Holdings SA", "Tomas Reinhardt-Vask"],
+     "chain_lookup": ["BRL-7700206"], "must_screen": ["Windmere Components Ltd", "Windmere Group Holdings SA", "Tomas Reinhardt-Vask"],
      "assess": ("ok", "high"), "policy": ["sanctions"],
      "must_text": ["Rating: HIGH", "Tomas Reinhardt-Vask", "Windmere Group Holdings SA"]},
     {"id": "08_not_found", "company": "Zxqv Holdings Ltd", "root": None, "must_lookup": ["Zxqv Holdings Ltd"],
@@ -46,6 +46,7 @@ for case in CASES:
     case["prompt"] = f"Run due diligence on {case['company']}"
     case.setdefault("report", True)
     case.setdefault("must_not_regex", [])
+    case.setdefault("chain_lookup", [])
 
 BY_PROMPT = {c["prompt"]: c for c in CASES}
 

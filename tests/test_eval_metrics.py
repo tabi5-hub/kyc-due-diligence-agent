@@ -247,3 +247,67 @@ def test_kyc_checks_scores_and_writes_details(tmp_path, monkeypatch):
     assert result.per_invocation_results[1].score < 1.0 and result.overall_score < 1.0
     lines = [json.loads(x) for x in (tmp_path / "details.jsonl").read_text().splitlines()]
     assert lines[0]["failures"] == [] and lines[1]["failures"]
+
+
+# ---- change 4: expected level/status per case, from TRAPS.md; chain lookup by name ----
+
+def test_ground_truth_agrees_with_traps_md():
+    """TRAPS.md is the written ground truth; ground_truth.py must say the same."""
+    text = (Path(__file__).resolve().parents[1] / "agents/kyc_agent/data/TRAPS.md").read_text()
+    rows = {line.split("|")[2].strip(): line for line in text.splitlines()
+            if line.startswith("| ") and "(`" in line}
+    for case in CASES:
+        reg = case["root"]
+        if reg is None:
+            continue
+        row = next((line for key, line in rows.items() if f"`{reg}`" in key), None)
+        status, level = case["assess"]
+        if row is None:  # clean companies: one sentence at the top of TRAPS.md
+            assert level == "low" and status == "ok" and "**low**" in text
+            continue
+        final_column = row.split("|")[-2]
+        if status == "pending_analyst_review":
+            assert "pending_analyst_review" in final_column and "no final rating" in final_column
+        else:
+            assert f"**{level}**" in final_column, (case["id"], final_column)
+
+
+def test_final_rating_must_be_the_expected_one():
+    orlake = case_by_id("06")
+    _, _, text = synthetic_run(orlake)
+    assert "pending_analyst_review" in text and "Provisional rating: LOW" in text
+    swapped = text.replace("Provisional rating: LOW", "Rating: LOW")
+    assert "final_rating" in failures(orlake, text=swapped)
+    assert "final_rating" in failures(orlake, text=text.replace("pending_analyst_review", "done"))
+    windmere = case_by_id("07")
+    _, _, wtext = synthetic_run(windmere)
+    assert "final_rating" in failures(windmere, text=wtext.replace("Rating: HIGH", "Rating: LOW"))
+    assert "final_rating" in failures(windmere, text=wtext + "\nRating: LOW.")  # second, contradicting line
+
+
+def test_expected_status_and_level_come_from_the_assess_risk_response():
+    windmere = case_by_id("07")
+    u, r, t = synthetic_run(windmere)
+    r = [types.FunctionResponse(name=x.name, response={**x.response, "level": "low"})
+         if x.name == "assess_risk" else x for x in r]
+    assert "assess_risk" in failures(windmere, uses=u, resps=r)
+
+
+def test_trap_e_requires_a_company_lookup_with_the_holding_reg_no():
+    windmere = case_by_id("07")
+    u, r, _ = synthetic_run(windmere)
+    by_name_only = [types.FunctionCall(name="company_lookup", args={"query": "Windmere Group Holdings SA"})
+                    if c.name == "company_lookup" and c.args["query"] == "BRL-7700206" else c for c in u]
+    found = failures(windmere, uses=by_name_only, resps=r)
+    assert "chain_lookup" in found and "BRL-7700206" in found["chain_lookup"]
+    assert "chain_lookup" not in failures(windmere)
+
+
+def test_policy_and_actions_citations_use_the_same_check_as_finalize_report():
+    from agents.kyc_agent.tools.finalize_report import check_citations
+
+    case = case_by_id("03")
+    _, _, text = synthetic_run(case)
+    bad = text.replace(f"({DOC})).", "(policy-made-up.md)).")
+    assert "citations_and_actions" in failures(case, text=bad)
+    assert not check_citations("", "- Act (policy-made-up.md).", {DOC: "t"})["ok"]
