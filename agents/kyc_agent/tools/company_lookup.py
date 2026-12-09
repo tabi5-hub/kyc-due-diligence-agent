@@ -1,8 +1,10 @@
 """Tool: find a company in the (mock) company registry."""
 
+from google.adk.tools import ToolContext
 from rapidfuzz import fuzz, process
 
 from ._common import jurisdiction_risk, load_json, normalize_name
+from ._state import record_company, record_not_found
 
 # A fuzzy hit is accepted only if it is strong AND clearly better than the runner-up.
 # Otherwise the caller gets suggestions and decides. 90 allows a typo or a dropped
@@ -30,7 +32,7 @@ def _profile(company: dict, match_type: str, score: float) -> dict:
     }
 
 
-def company_lookup(query: str) -> dict:
+def company_lookup(query: str, tool_context: ToolContext | None = None) -> dict:
     """Look up a company by registration number or by name.
 
     Tries an exact registration number, then an exact name (ignoring case, accents,
@@ -49,6 +51,16 @@ def company_lookup(query: str) -> dict:
         - "not_found": no confident match. "suggestions" lists close names (may be empty).
         - "invalid_input": the query was empty.
     """
+    result = _lookup(query)
+    if tool_context is not None:
+        if result["status"] == "found":
+            record_company(tool_context.state, result["company"])
+        elif result["status"] == "not_found":
+            record_not_found(tool_context.state, result["query"])
+    return result
+
+
+def _lookup(query: str) -> dict:
     query = (query or "").strip()
     if not query:
         return {"status": "invalid_input", "reason": "query is empty"}

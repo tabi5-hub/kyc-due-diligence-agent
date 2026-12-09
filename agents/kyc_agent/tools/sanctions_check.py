@@ -2,9 +2,11 @@
 
 from typing import Literal
 
+from google.adk.tools import ToolContext
 from rapidfuzz import fuzz
 
 from ._common import load_json, normalize_name
+from ._state import record_screening
 
 # Thresholds on rapidfuzz token_sort_ratio (0-100) of normalised names:
 #
@@ -40,7 +42,11 @@ def _best_name(query: str, record: dict) -> tuple[float, str, str]:
     return best
 
 
-def sanctions_check(name: str, entity_type: Literal["person", "entity"]) -> dict:
+def sanctions_check(
+    name: str,
+    entity_type: Literal["person", "entity"],
+    tool_context: ToolContext | None = None,
+) -> dict:
     """Screen one name against the sanctions list and the PEP list.
 
     Checks the name and every alias with fuzzy matching. The PEP list holds people only,
@@ -62,6 +68,13 @@ def sanctions_check(name: str, entity_type: Literal["person", "entity"]) -> dict
           programme or position) so a reviewer can tell a true hit from a look-alike.
         Or "status" "invalid_input" if name is empty or entity_type is unknown.
     """
+    result = _screen(name, entity_type)
+    if tool_context is not None and result["status"] == "ok":
+        record_screening(tool_context.state, result["name"], entity_type, result)
+    return result
+
+
+def _screen(name: str, entity_type: str) -> dict:
     name = (name or "").strip()
     if not name or entity_type not in _TYPES:
         return {"status": "invalid_input", "reason": "need a name and entity_type person|entity"}
