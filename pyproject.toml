@@ -11,6 +11,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "google-adk[eval]>=2.16.0",
     "pytest>=9.2.0",
 ]
 

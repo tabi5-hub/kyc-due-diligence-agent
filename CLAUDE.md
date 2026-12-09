@@ -17,17 +17,45 @@ uv run adk web agents     # shows only kyc_agent
 ## Layout
 - `agents/kyc_agent/agent.py`: `root_agent`. Use relative imports (ADK imports the package as
   `kyc_agent`, tests as `agents.kyc_agent`). No `agents/__init__.py`.
-- `agents/kyc_agent/tools/`: `company_lookup`, `sanctions_check`, `bank_policy_search`;
-  `_common.py` (data loading, name normalising); `_kb_worker.py` (runs in project 1's env).
+- `agents/kyc_agent/tools/`: `company_lookup`, `sanctions_check`, `assess_risk`,
+  `bank_policy_search`, `finalize_report`. Helpers: `_common.py` (data, name normalising),
+  `_state.py` (what tools record in session state), `risk_rules.py` (the fixed rules),
+  `report.py` (plain-words report sections), `_kb_worker.py` (runs in project 1's env).
+- `agents/kyc_agent/callbacks.py`: approval hint, rejection mapping, model rate limiter.
 - `agents/kyc_agent/data/`: mock JSON and `TRAPS.md` (ground truth for tests and evals).
-- `agents/kyc_agent/tracing.py`: `init_tracing()`, idempotent; off without Langfuse keys.
-- `tests/`, `evals/` (empty until the eval session).
+- `agents/kyc_agent/tracing.py`: `init_tracing()`, idempotent; trace name `kyc-due-diligence`;
+  off without Langfuse keys.
+- `evals/`: `ground_truth.py` (8 cases), `build_evalset.py` (writes `kyc.evalset.json`),
+  `metrics.py` (deterministic custom metric), `test_config.json`. `evals/results/` is gitignored.
+- `tests/`: offline pytest.
+
+## Design rule: code decides, LLM narrates, human approves
+- The risk level, open alerts and policy topics come from `assess_risk` (`risk_rules.py`). The
+  LLM never picks or changes them. `company_lookup` and `sanctions_check` record into session
+  state via `tool_context`; `assess_risk` reads that state, so the model cannot pass in facts.
+- Any `possible_match_review` is an open alert: status `pending_analyst_review`, level only
+  provisional, no final rating.
+- Report sections (Company, Screening, Indicators, Open alerts, Rating) are written by code and
+  pasted verbatim by the LLM. The LLM writes only Policy and Recommended actions. A recommended
+  action needs a retrieved policy passage and its citation, otherwise it is left out.
+- Policy searches run only for `assess_risk`'s `policy_queries` (empty for clean companies).
+- Never claim identities were "verified"; names were only screened against the mock lists.
+- `finalize_report` is `FunctionTool(..., require_confirmation=True)`. Two-step flow: turn 1 ends
+  with the DRAFT and asks for a decision; turn 2 the human decides in chat, the agent calls
+  `finalize_report`, ADK shows the approval card. `callbacks.confirm_with_exact_hint` puts the
+  exact note and cleared alerts on the card. `finalize_report.check_clearance` compares the
+  model's `cleared_alerts` with the open alerts stored by `assess_risk` and refuses unless every
+  open alert is cleared and every id is real. It runs in the callback and again in the tool body.
+  The dev UI has no note box: the note is what the human typed in chat.
 
 ## Rules
 - Secrets only in `.env` (gitignored; do not read it). Keep `.env.example` names-only and in sync.
   Variables: GOOGLE_GENAI_USE_VERTEXAI, GOOGLE_API_KEY, KYC_MODEL, LANGFUSE_PUBLIC_KEY,
   LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL, BANK_KB_PATH.
 - Model name comes from `KYC_MODEL` only. Never hard-code one, never use gemini-3.6-flash.
+- Free model quota: 15 requests/min, 500/day. `KYC_MAX_RPM` turns on a rate limiter in the agent.
+  Use it for eval runs (`KYC_MAX_RPM=12`, `--parallelism 1`). The model is used only in the eval
+  run and in adk web, never in pytest.
 - Only fictional data. No real people or companies.
 - `../bank-knowledge-agent` is read-only. Ask before changing anything there.
 - `bank_policy_search` is retrieval only (project 1's `search_candidates` + `rerank`), role
@@ -37,15 +65,24 @@ uv run adk web agents     # shows only kyc_agent
 - Every tool returns a dict with a `status` field. Tools are plain functions with type hints and
   docstrings (ADK builds the model-facing schema from them).
 - Screening thresholds (token_sort_ratio on normalised names): >= 92 match, 80-91.99
-  possible_match_review, < 80 clear. A near-match must never be reported as a match or as clear.
-- Ownership chains: screen owners that are companies by looking them up and walking up (max 3
-  levels). Trap e depends on it.
+  possible_match_review, < 80 clear. A near-match is never a match and never clear.
+- Ownership chains: look up corporate owners and screen their people, up to 3 levels (trap e).
 - Tests: no network, no LLM. Only `BANK_KB_PATH` is read from `.env` (tests/conftest.py).
   Integration tests skip while project 1's index is locked.
+- Evals: deterministic checks only (no LLM judge). Trajectory match is `ANY_ORDER`, `ignore_args`.
+  After changing `ground_truth.py` run `PYTHONPATH=. uv run python evals/build_evalset.py`.
+  A test fails if `kyc.evalset.json` is stale.
 - `uv run pytest`, then a conventional commit and push after each step. Add dependencies with
   `uv add`. Check ADK docs/source instead of guessing APIs.
 
-## Plan (later sessions)
-gather facts -> sanctions/PEP -> policy lookup -> risk report (low/medium/high) with citations
--> STOP for human approval (ADK tool confirmation, `FunctionTool(require_confirmation=True)`)
--> final report. Then an ADK eval set with expected tool calls for 8 cases, built from `TRAPS.md`.
+## Langfuse notes
+- Under `adk web` the `invocation [kyc_agent]` span points to a parent span that never reaches
+  Langfuse, so the trace showed as "Unknown". `tracing.TraceNamer` sets `langfuse.trace.name`.
+- The final answer shows as "Thinking" in Langfuse because Gemini 3 adds an opaque
+  `thought_signature` to the text part. The part is not flagged `thought`, so ADK, the report and
+  eval treat it as the final response. `evals/metrics.final_text` skips only `thought=True` parts.
+
+## Status
+Session 1: tools, mock data, basic agent. Session 2: `assess_risk`, report format, human
+approval, 8-case eval set. Ideas for later: approval turn in the eval (needs a multi-turn
+scenario), more cases, LLM-judged narrative quality (mind the quota).
