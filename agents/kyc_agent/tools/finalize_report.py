@@ -53,7 +53,7 @@ def check_citations(policy_section: str | None, recommended_actions: str | None,
     unknown = sorted(cited - known)
     # Lines with no letters or digits (markdown rules such as "***" or "---") are not actions.
     lines = [ln.strip() for ln in (recommended_actions or "").splitlines()
-             if re.search(r"\w", ln)]
+             if re.search(r"[^\W_]", ln)]
     actions = [ln for ln in lines if ln.rstrip(".").casefold() not in ("none", NO_ACTIONS.rstrip(".").casefold())]
     uncited = [ln for ln in actions if not any(d in ln for d in known)]
     return {"ok": not unknown and not uncited, "unknown": unknown, "uncited_actions": uncited,
