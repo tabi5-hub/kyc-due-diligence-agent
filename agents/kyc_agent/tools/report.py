@@ -43,8 +43,9 @@ def company_section(company: dict, chain: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def screening_section(screened: list[dict]) -> str:
+def screening_section(screened: list[dict], unscreened: list[dict] | None = None) -> str:
     lines = [f"- {r['name']} ({r['role']}, {r['company']}): {_decision_text(r)}" for r in screened]
+    lines += [f"- {u['name']} ({u['role']}, {u['company']}): NOT SCREENED" for u in unscreened or []]
     return "\n".join(lines + ["", LIMITATION])
 
 
@@ -69,6 +70,12 @@ def alert_text(a: dict) -> str:
                 f"'{a['matched_name']}' ({a['matched_list']} list {a['matched_id']}), score "
                 f"{a['score']}. " + "; ".join(a["facts"]) + ". An analyst must decide whether this "
                 "is the same party.")
+    if a["kind"] == "not_screened":
+        return (f"{a['id']}: not screened: {a['name']} ({a['role']}, {a['company']}). It must be "
+                f"screened as {a['entity_type']} before the rating can be final.")
+    if a["kind"] == "not_looked_up":
+        return (f"{a['id']}: not looked up: {a['name']} ({a['reg_no']}). Its owners were not "
+                "checked.")
     if a["kind"] == "owner_not_in_registry":
         return (f"{a['id']}: owner '{a['name']}' ({a['reg_no']}) is not in the registry, so its "
                 "owners could not be checked.")
@@ -95,7 +102,7 @@ def rating_section(result: dict) -> str:
 def build_sections(result: dict, root_company: dict, today: date) -> dict:
     return {
         "company": company_section(root_company, result["chain"]),
-        "screening": screening_section(result["screened"]),
+        "screening": screening_section(result["screened"], result["unscreened"]),
         "indicators": indicators_section(result["indicators"], today),
         "open_alerts": alerts_section(result["open_alerts"]),
         "rating": rating_section(result),

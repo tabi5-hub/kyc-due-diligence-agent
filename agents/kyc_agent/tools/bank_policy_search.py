@@ -5,6 +5,10 @@ import os
 import subprocess
 from pathlib import Path
 
+from google.adk.tools import ToolContext
+
+from ._state import record_retrieved
+
 WORKER = Path(__file__).resolve().parent / "_kb_worker.py"
 # The KYC agent is a compliance function, so it reads compliance-level documents.
 ROLE = "compliance"
@@ -39,7 +43,7 @@ def run_worker(query: str, role: str) -> dict:
         return {"status": "error", "reason": f"worker exit {done.returncode}: {tail[0]}"}
 
 
-def bank_policy_search(query: str) -> dict:
+def bank_policy_search(query: str, tool_context: ToolContext | None = None) -> dict:
     """Search Northwind Bank's internal policies, procedures and standards.
 
     Use it to find the rule that applies, for example PEP due diligence, high-risk
@@ -65,12 +69,12 @@ def bank_policy_search(query: str) -> dict:
     result = run_worker(query, ROLE)
     if result.get("status") != "ok":
         return {"status": result.get("status", "error"), "reason": result.get("reason", "unknown")}
-    return {
-        "status": "ok",
-        "query": query,
-        "results": [
-            {"doc_id": h["source"], "title": h["title"], "chunk_id": h["chunk_id"],
-             "score": round(h["score"], 3), "text": h["text"]}
-            for h in result["hits"]
-        ],
-    }
+    results = [
+        {"doc_id": h["source"], "title": h["title"], "chunk_id": h["chunk_id"],
+         "score": round(h["score"], 3), "text": h["text"]}
+        for h in result["hits"]
+    ]
+    if tool_context is not None:
+        # Remember what was really returned, so a citation can be checked against it later.
+        record_retrieved(tool_context.state, results)
+    return {"status": "ok", "query": query, "results": results}

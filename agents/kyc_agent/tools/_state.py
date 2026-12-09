@@ -9,11 +9,14 @@ from typing import Any
 
 from ._common import normalize_name
 
+# Everything about one company is keyed by its reg_no, so two companies in one session never mix.
 LOOKUPS = "kyc_lookups"  # reg_no -> company profile
 NOT_FOUND = "kyc_not_found"  # list of lookup queries that found nothing
-SCREENINGS = "kyc_screenings"  # "type|normalised name" -> screening summary
-ASSESSMENT = "kyc_assessment"  # the last assess_risk result, read by finalize_report
-FINAL = "kyc_final"  # set when a report is finalized
+ASSESSMENTS = "kyc_assessments"  # reg_no -> what assess_risk found; read by finalize_report
+FINALS = "kyc_finals"  # reg_no -> set when that company's report is finalized
+# Two kinds of fact are about a NAME or a DOCUMENT, not about one company, so they are shared:
+SCREENINGS = "kyc_screenings"  # "type|normalised name" -> screening summary (same name, same result)
+RETRIEVED = "kyc_retrieved"  # doc_id -> title, every policy document a search returned
 
 
 def screening_key(name: str, entity_type: str) -> str:
@@ -24,6 +27,19 @@ def _update(state: Any, key: str, update) -> None:
     # Copy, change, assign back: ADK tracks changes to state by assignment.
     value = update(state.get(key) or ({} if key != NOT_FOUND else []))
     state[key] = value
+
+
+def record_retrieved(state: Any, results: list[dict]) -> None:
+    """Remember which policy documents a search actually returned (for citation checks)."""
+    _update(state, RETRIEVED, lambda d: {**d, **{r["doc_id"]: r["title"] for r in results}})
+
+
+def save_assessment(state: Any, reg_no: str, assessment: dict) -> None:
+    _update(state, ASSESSMENTS, lambda d: {**d, reg_no: assessment})
+
+
+def get_assessment(state: Any, reg_no: str) -> dict | None:
+    return (state.get(ASSESSMENTS) or {}).get((reg_no or "").strip())
 
 
 def record_company(state: Any, company: dict) -> None:

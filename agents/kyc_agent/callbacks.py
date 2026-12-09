@@ -6,8 +6,7 @@ import time
 
 from google.adk.tools import ToolContext
 
-from .tools import _state
-from .tools.finalize_report import blocked_response, build_hint, check_clearance
+from .tools.finalize_report import build_hint, precheck
 
 FINALIZE = "finalize_report"
 
@@ -17,16 +16,16 @@ def confirm_with_exact_hint(tool, args: dict, tool_context: ToolContext) -> dict
 
     ADK's gate (require_confirmation=True) shows only a generic hint. This builds the hint from
     the real arguments, so the approver sees the exact note and the exact alerts being cleared.
-    A request that would be refused is refused here, with no approval card. On the resumed call
+    A request that would be refused (open alerts not cleared, or a citation that was not
+    retrieved) is refused here, with no approval card. On the resumed call
     (confirmation present) it steps aside and the gate decides.
     """
     if tool.name != FINALIZE or tool_context.tool_confirmation is not None:
         return None
-    assessment = tool_context.state.get(_state.ASSESSMENT)
-    check = check_clearance(assessment, args.get("cleared_alerts"))
-    if not check["ok"]:
-        return blocked_response(check)
-    tool_context.request_confirmation(hint=build_hint(args, assessment))
+    refused = precheck(args, tool_context.state)
+    if refused:
+        return refused
+    tool_context.request_confirmation(hint=build_hint(args, tool_context.state))
     # The pause is not a tool result for the model to summarise.
     tool_context.actions.skip_summarization = True
     return {"status": "awaiting_approval", "finalized": False}

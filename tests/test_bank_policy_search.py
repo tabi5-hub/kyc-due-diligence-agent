@@ -81,3 +81,25 @@ def test_missing_kb_path_is_unavailable(monkeypatch):
 def test_empty_query_never_starts_a_process(kb, monkeypatch):
     monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: pytest.fail("should not run"))
     assert mod.bank_policy_search("  ")["status"] == "error"
+
+
+def test_returned_doc_ids_are_recorded_in_state_for_citation_checks(kb, monkeypatch):
+    from agents.kyc_agent.tools import _state
+    from tests.helpers import FakeToolContext
+
+    monkeypatch.setattr(mod.subprocess, "run", fake_run(stdout=json.dumps({"status": "ok", "hits": [HIT]})))
+    ctx = FakeToolContext()
+    assert mod.bank_policy_search("pep", ctx)["status"] == "ok"
+    assert ctx.state[_state.RETRIEVED] == {
+        "procedure-pep-due-diligence.md": "Politically Exposed Persons Due Diligence Procedure"}
+
+
+def test_nothing_is_recorded_when_the_search_is_unavailable(kb, monkeypatch):
+    from agents.kyc_agent.tools import _state
+    from tests.helpers import FakeToolContext
+
+    locked = {"status": "unavailable", "reason": "locked"}
+    monkeypatch.setattr(mod.subprocess, "run", fake_run(stdout=json.dumps(locked)))
+    ctx = FakeToolContext()
+    assert mod.bank_policy_search("pep", ctx)["status"] == "unavailable"
+    assert _state.RETRIEVED not in ctx.state

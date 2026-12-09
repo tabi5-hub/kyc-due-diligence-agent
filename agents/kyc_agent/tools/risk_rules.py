@@ -14,6 +14,8 @@ Rules (the LLM never picks the level):
                                                           status "pending_analyst_review", and
                                                           the level is only provisional.
   owner company not in registry / chain deeper than 3  -> OPEN ALERT
+  a name the code expects to be screened but was not   -> OPEN ALERT "not screened: X"
+  a corporate owner that was never looked up           -> OPEN ALERT "not looked up: X"
   nothing triggered                                    -> low
 Shell indicators: no employees, nominee directors, incorporated under 365 days ago, untraceable
 corporate owner. One alone (a holding company with no staff) is not a shell.
@@ -81,7 +83,7 @@ def collect_chain(root: str, companies: dict, not_found: set[str]) -> dict:
             elif child.casefold() in not_found:
                 not_in_registry.append(owner)
             else:
-                missing_lookups.append(child)
+                missing_lookups.append(owner)
 
     walk(root, 1, None)
     return {"chain": chain, "order": order, "missing_lookups": missing_lookups,
@@ -124,15 +126,19 @@ def assess(root: str, companies: dict, screenings: dict, not_found: set[str], to
         return {"status": "unknown_company", "root": root}
     walked = collect_chain(root, companies, not_found)
 
-    # 1. Coverage: every name in the chain must have been screened with the right entity type.
-    missing_screenings, rows = [], []
+    # 1. Coverage. The code works out which names must be screened (the company, its directors,
+    #    its beneficial owners, and the same for every corporate owner up the chain, to depth 3)
+    #    and compares them with what was actually screened. A gap is an open alert, not a guess.
+    unscreened, rows = [], []
     for reg in walked["order"]:
         company = walked["chain"][reg]["company"]
         for name, kind, role in required_screenings(company):
             summary = screenings.get(screening_key(name, kind))
             if summary is None:
-                if not any(m["name"] == name and m["entity_type"] == kind for m in missing_screenings):
-                    missing_screenings.append({"name": name, "entity_type": kind})
+                # One alert per name, even if the person is both director and owner.
+                if not any(u["name"] == name and u["entity_type"] == kind for u in unscreened):
+                    unscreened.append({"name": name, "entity_type": kind, "role": role,
+                                       "company": company["name"]})
                 continue
             person = None
             if kind == "person":
@@ -141,11 +147,6 @@ def assess(root: str, companies: dict, screenings: dict, not_found: set[str], to
             rows.append({"name": name, "entity_type": kind, "role": role,
                          "company": company["name"], "summary": summary, "person": person,
                          "reg_no": reg})
-    if walked["missing_lookups"] or missing_screenings:
-        return {"status": "incomplete", "root": root, "level": None, "provisional": True,
-                "missing": {"lookups": sorted(set(walked["missing_lookups"])),
-                            "screenings": missing_screenings},
-                "open_alerts": [], "reasons": [], "policy_queries": []}
 
     # 2. Findings.
     level, reasons, topics = "low", [], []
@@ -169,7 +170,7 @@ def assess(root: str, companies: dict, screenings: dict, not_found: set[str], to
         if review and not full:
             m = review[0]
             alerts.append({
-                "id": f"A{len(alerts) + 1}", "kind": "possible_match", "name": row["name"],
+                "kind": "possible_match", "name": row["name"],
                 "role": row["role"], "company": row["company"], "matched_name": m["matched_name"],
                 "matched_list": m["list"], "matched_id": m["id"], "score": m["score"],
                 "facts": _compare_facts(m, row["entity_type"], walked["chain"][row["reg_no"]]["company"], row["person"]),
@@ -200,16 +201,26 @@ def assess(root: str, companies: dict, screenings: dict, not_found: set[str], to
                                "suspected": suspected, "company_data": company})
 
     for owner in walked["not_in_registry"]:
-        alerts.append({"id": f"A{len(alerts) + 1}", "kind": "owner_not_in_registry",
-                       "name": owner["name"], "reg_no": owner["reg_no"]})
+        alerts.append({"kind": "owner_not_in_registry", "name": owner["name"],
+                       "reg_no": owner["reg_no"]})
     for owner in walked["too_deep"]:
-        alerts.append({"id": f"A{len(alerts) + 1}", "kind": "chain_too_deep",
-                       "name": owner["name"], "reg_no": owner["reg_no"]})
+        alerts.append({"kind": "chain_too_deep", "name": owner["name"], "reg_no": owner["reg_no"]})
+    for owner in walked["missing_lookups"]:
+        alerts.append({"kind": "not_looked_up", "name": owner["name"], "reg_no": owner["reg_no"]})
+    for item in unscreened:
+        alerts.append({"kind": "not_screened", **item})
+    for number, alert in enumerate(alerts, 1):
+        alert["id"] = f"A{number}"
 
     status = "pending_analyst_review" if alerts else "ok"
     return {
         "status": status, "root": root, "level": level, "provisional": bool(alerts),
         "reasons": reasons, "hits": hits, "open_alerts": alerts, "indicators": indicators,
+        "unscreened": unscreened,
+        "missing": {"lookups": [{"name": o["name"], "reg_no": o["reg_no"]}
+                                for o in walked["missing_lookups"]],
+                    "screenings": [{"name": u["name"], "entity_type": u["entity_type"]}
+                                   for u in unscreened]},
         "screened": [{"name": r["name"], "entity_type": r["entity_type"], "role": r["role"],
                       "company": r["company"], "decision": r["summary"]["decision"],
                       "matches": r["summary"]["matches"]} for r in rows],

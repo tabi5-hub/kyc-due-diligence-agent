@@ -54,7 +54,7 @@ def test_trap_d_near_match_is_an_open_alert_and_blocks_a_final_rating():
     assert result["policy_topics"] == ["alert_review"]
     assert "Provisional rating" in result["report_sections"]["rating"]
     assert "not final" in result["report_sections"]["rating"].lower()
-    assert ctx.state[_state.ASSESSMENT]["open_alerts"] == result["open_alerts"]
+    assert _state.get_assessment(ctx.state, "NRL-0100204")["open_alerts"] == result["open_alerts"]
 
 
 def test_trap_e_sanctioned_person_two_levels_up_is_high():
@@ -64,14 +64,42 @@ def test_trap_e_sanctioned_person_two_levels_up_is_high():
                                                    "Windmere Group Holdings SA"]
 
 
-def test_incomplete_when_owner_chain_not_looked_up_or_names_not_screened():
+def test_unscreened_names_and_unlooked_up_owners_become_open_alerts():
+    ctx = fake_context()
+    company_lookup("NRL-0100205", ctx)  # nothing screened, holding company not looked up
+    result = assess_risk("NRL-0100205", ctx)
+    assert result["status"] == "pending_analyst_review" and result["provisional"] is True
+    kinds = [(a["kind"], a["name"]) for a in result["open_alerts"]]
+    assert ("not_looked_up", "Windmere Group Holdings SA") in kinds
+    for name in ["Windmere Components Ltd", "Caspian Holloway", "Dorothea Ainsley",
+                 "Windmere Group Holdings SA"]:
+        assert ("not_screened", name) in kinds
+    text = result["report_sections"]["open_alerts"]
+    assert "not screened: Caspian Holloway" in text and "not looked up: Windmere Group Holdings SA" in text
+    assert "NOT SCREENED" in result["report_sections"]["screening"]
+    assert result["missing"]["lookups"] == [{"name": "Windmere Group Holdings SA", "reg_no": "BRL-7700206"}]
+    assert {"name": "Caspian Holloway", "entity_type": "person"} in result["missing"]["screenings"]
+    assert [a["id"] for a in result["open_alerts"]] == ["A1", "A2", "A3", "A4", "A5"]
+
+
+def test_expected_names_cover_the_chain_up_to_depth_3():
     ctx = fake_context()
     company_lookup("NRL-0100205", ctx)
+    company_lookup("BRL-7700206", ctx)  # looked up, but nobody screened
     result = assess_risk("NRL-0100205", ctx)
-    assert result["status"] == "incomplete" and result["level"] is None
-    assert result["missing"]["lookups"] == ["BRL-7700206"]
-    assert {"name": "Caspian Holloway", "entity_type": "person"} in result["missing"]["screenings"]
-    assert _state.ASSESSMENT not in ctx.state
+    names = {a["name"] for a in result["open_alerts"] if a["kind"] == "not_screened"}
+    # the holding's own people are expected too, not just the direct owner
+    assert {"Tomas Reinhardt-Vask", "Lucien Barbaroux", "Odette Ferrand"} <= names
+    assert all(a["kind"] != "not_looked_up" for a in result["open_alerts"])
+
+
+def test_alerts_disappear_once_everything_is_screened_and_looked_up():
+    ctx = fake_context()
+    company_lookup("NRL-0100205", ctx)
+    assert assess_risk("NRL-0100205", ctx)["open_alerts"]
+    result, _ = full_assessment("NRL-0100205", ctx)
+    assert result["status"] == "ok" and result["open_alerts"] == []
+    assert _state.get_assessment(ctx.state, "NRL-0100205")["open_alerts"] == []
 
 
 def test_person_screened_as_entity_does_not_count():
@@ -81,8 +109,22 @@ def test_person_screened_as_entity_does_not_count():
     sanctions_check("Tern Valley Farms Ltd", "entity", ctx)
     sanctions_check("Fenwick Aldous", "entity", ctx)
     result = assess_risk("NRL-0100108", ctx)
-    assert result["status"] == "incomplete"
-    assert result["missing"]["screenings"] == [{"name": "Fenwick Aldous", "entity_type": "person"}]
+    assert result["status"] == "pending_analyst_review"
+    assert [(a["kind"], a["name"], a["entity_type"]) for a in result["open_alerts"]] == [
+        ("not_screened", "Fenwick Aldous", "person")]
+
+
+def test_two_companies_in_one_session_do_not_mix():
+    ctx = fake_context()
+    orlake, _ = full_assessment("NRL-0100204", ctx)
+    clean, _ = full_assessment("NRL-0100101", ctx)
+    assert [a["id"] for a in orlake["open_alerts"]] == ["A1"] and clean["open_alerts"] == []
+    stored = ctx.state[_state.ASSESSMENTS]
+    assert set(stored) == {"NRL-0100204", "NRL-0100101"}
+    assert stored["NRL-0100204"]["status"] == "pending_analyst_review"
+    assert stored["NRL-0100101"]["status"] == "ok" and stored["NRL-0100101"]["open_alerts"] == []
+    assert _state.get_assessment(ctx.state, "NRL-0100101")["level"] == "low"
+    assert _state.get_assessment(ctx.state, "NOPE") is None
 
 
 def test_unknown_company():
