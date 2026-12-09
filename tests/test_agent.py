@@ -4,9 +4,7 @@ import importlib
 
 import pytest
 
-from agents.kyc_agent.tools.bank_policy_search import bank_policy_search
-from agents.kyc_agent.tools.company_lookup import company_lookup
-from agents.kyc_agent.tools.sanctions_check import sanctions_check
+from google.adk.tools import FunctionTool
 
 
 @pytest.fixture
@@ -18,8 +16,29 @@ def agent_module(monkeypatch):
     return importlib.reload(agent)
 
 
-def test_root_agent_has_the_three_tools(agent_module):
-    assert agent_module.root_agent.tools == [company_lookup, sanctions_check, bank_policy_search]
+def tool_name(tool):
+    return tool.name if isinstance(tool, FunctionTool) else tool.__name__
+
+
+def test_root_agent_has_all_five_tools(agent_module):
+    names = [tool_name(t) for t in agent_module.root_agent.tools]
+    assert names == ["company_lookup", "sanctions_check", "assess_risk", "bank_policy_search",
+                     "finalize_report"]
+
+
+def test_finalize_report_requires_confirmation(agent_module):
+    tool = agent_module.root_agent.tools[-1]
+    assert isinstance(tool, FunctionTool) and tool._require_confirmation is True
+    others = [t for t in agent_module.root_agent.tools[:-1] if isinstance(t, FunctionTool)]
+    assert others == []
+
+
+def test_callbacks_are_wired(agent_module):
+    from agents.kyc_agent import callbacks
+
+    agent = agent_module.root_agent
+    assert agent.before_tool_callback is callbacks.confirm_with_exact_hint
+    assert agent.after_tool_callback is callbacks.map_rejection
 
 
 def test_model_comes_from_the_environment(agent_module):
@@ -36,9 +55,20 @@ def test_missing_model_env_is_a_clear_error(monkeypatch):
 
 def test_instruction_follows_the_flow(agent_module):
     text = agent_module.INSTRUCTION
-    order = [text.index(t) for t in ("company_lookup", "sanctions_check", "bank_policy_search")]
+    order = [text.index(t) for t in ("1. Facts", "2. Ownership chain", "3. Screening",
+                                     "4. Assessment", "5. Policy", "6. Write the draft",
+                                     "TURN 2")]
     assert order == sorted(order)
     assert "3 levels" in text and "DRAFT" in text
+
+
+def test_instruction_enforces_the_fixes_from_manual_testing(agent_module):
+    text = agent_module.INSTRUCTION
+    assert "You never choose or change the level" in text          # 1: code rates, not the LLM
+    assert "unless a retrieved\n  policy passage says it" in text  # 2: actions need citations
+    assert 'Never write that identities' in text and "null" in text  # 3: no leaks, no overclaims
+    assert "run no policy search" in text and "policy_queries" in text  # 4: only triggered topics
+    assert "Do not call finalize_report in turn 1" in text
 
 
 def test_no_model_name_is_hard_coded():
