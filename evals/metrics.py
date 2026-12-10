@@ -141,8 +141,17 @@ def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None
     else:
         problems += [f"unexpected '{h}' section for an unknown company" for h in ("## Company", "## Rating")
                      if h in text]
+    # "verified" is forbidden (identities were only screened). One exception: the Policy and
+    # actions sections may quote a retrieved rule that uses the word ("a hit must be verified").
+    hits_text = " ".join(r["text"] for resp in resp_of("bank_policy_search") if resp.get("status") == "ok"
+                         for r in resp.get("results", [])).casefold()
+    quoted = re.compile(r"verified", re.I).search(hits_text) is not None
+    scan = text
+    if quoted:
+        for heading in ("## Policy", "## Recommended actions"):
+            scan = scan.replace(section_text(text, heading), "")
     problems += [f"forbidden text matched: {p}" for p in case["must_not_regex"] + FORBIDDEN_REGEX
-                 if re.search(p, text, re.I if p in FORBIDDEN_REGEX else 0)]
+                 if re.search(p, scan if "verified" in p else text, re.I if p in FORBIDDEN_REGEX else 0)]
     check("final_text", problems)
 
     # The final level and status must be the expected ones (see TRAPS.md), as the user reads them.

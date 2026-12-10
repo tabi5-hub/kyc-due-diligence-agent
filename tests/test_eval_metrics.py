@@ -341,3 +341,20 @@ def test_word_forms_of_a_retrieved_policy_word_are_not_invention(monkeypatch):
     assert "citations_and_actions" not in failures(case, uses=u, resps=with_freeze, text=said)
     # No form of the word in the retrieved text: still an invention.
     assert "citations_and_actions" in failures(case, uses=u, resps=r, text=said)
+
+
+def test_verified_may_quote_a_retrieved_rule_but_not_claim_identity_checks():
+    case = case_by_id("04")
+    u, r, text = synthetic_run(case)
+    quote = "screening hits must be verified, status confirmed"
+    said = text.replace("## Policy", f"## Policy\n- Rule: {quote}.", 1)
+    quoting = [types.FunctionResponse(name=x.name, response={
+        **x.response, "results": [{**h, "text": "A screening hit must be verified before the status is applied."}
+                                  for h in x.response["results"]]})
+        if x.name == "bank_policy_search" else x for x in r]
+    assert "final_text" not in failures(case, uses=u, resps=quoting, text=said)
+    # Same sentence without a retrieved rule behind it: refused.
+    assert "final_text" in failures(case, uses=u, resps=r, text=said)
+    # A claim in the company/screening part is refused even when the policy uses the word.
+    claim = text.replace("## Indicators", "Directors were verified.\n## Indicators", 1)
+    assert "final_text" in failures(case, uses=u, resps=quoting, text=claim)
