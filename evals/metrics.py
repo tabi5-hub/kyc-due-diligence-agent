@@ -165,8 +165,10 @@ def run_checks(case: dict, invocation: Invocation) -> list[tuple[str, str | None
     doc_ids = {r["doc_id"] for r in results}
     retrieved = " ".join(r["text"] for r in results).casefold()
     problems = [f"cites {d}, which no search returned" for d in DOC_ID.findall(text) if d not in doc_ids]
-    problems += [f"'{w}' appears but no retrieved policy text says it" for w in POLICY_ONLY_WORDS
-                 if w in text.casefold() and w not in retrieved]
+    problems += [f"'{family[0]}' (or a form of it) appears but no retrieved policy text says it"
+                 for family in POLICY_ONLY_WORDS
+                 if any(w in text.casefold() for w in family)
+                 and not any(w in retrieved for w in family)]
     if case["report"]:
         # The same function finalize_report uses: nothing cited that was not retrieved, and every
         # action cites a retrieved document (or the section says there is none).

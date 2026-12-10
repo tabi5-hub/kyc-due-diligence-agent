@@ -328,3 +328,16 @@ def test_chain_owner_lookup_by_name_does_not_satisfy_the_reg_no_check():
     swapped = [types.FunctionCall(name="company_lookup", args={"query": "Windmere Group Holdings SA"})
                if c.name == "company_lookup" and c.args["query"] == "BRL-7700206" else c for c in u]
     assert "lookups" in failures(case, uses=swapped, resps=r)
+
+
+def test_word_forms_of_a_retrieved_policy_word_are_not_invention(monkeypatch):
+    """Policy says "Freeze funds immediately"; "funds must be frozen" is the same rule, not an invention."""
+    case = case_by_id("07")
+    u, r, text = synthetic_run(case)
+    with_freeze = [types.FunctionResponse(name=x.name, response={
+        **x.response, "results": [{**h, "text": "1. Freeze funds immediately."} for h in x.response["results"]]})
+        if x.name == "bank_policy_search" else x for x in r]
+    said = text.replace("## Policy", "## Policy\nFunds must be frozen immediately.", 1)
+    assert "citations_and_actions" not in failures(case, uses=u, resps=with_freeze, text=said)
+    # No form of the word in the retrieved text: still an invention.
+    assert "citations_and_actions" in failures(case, uses=u, resps=r, text=said)

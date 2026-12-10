@@ -53,4 +53,5 @@ BY_PROMPT = {c["prompt"]: c for c in CASES}
 # Never allowed in the final text of any case.
 FORBIDDEN_REGEX = [r"\bnull\b", r"(?<!not )\bverified\b", r"fully identified", r"\bconfirmed (the )?identity"]
 # Allowed only when a retrieved policy passage contains the word.
-POLICY_ONLY_WORDS = ["freeze", "frozen"]
+# Word families: using any form needs retrieved policy text using any form ("Freeze funds" -> "frozen").
+POLICY_ONLY_WORDS = [("freeze", "freezing", "frozen")]
