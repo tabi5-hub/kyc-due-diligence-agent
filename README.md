@@ -87,6 +87,11 @@ never above the 15 requests/min limit; ADK retried a few model "503 high demand"
 (0 to 2 per run), which are not in the call counts. Durations include the rate limiter's pacing
 waits, so they are not a latency benchmark.
 
+**Smoke run on the final code.** One run of all 8 cases on 2026-12-10, commit `edf3c62` (adds
+model retry/fallback, the report polish and the Langfuse `eval` environment on top of the
+3-run commit): trajectory 8/8, checks 8/8. No call needed the fallback model. The 3-run table
+above is from commit `58899b9`.
+
 **Read this number with care.** The checks were tightened and loosened while these runs were
 going (see Eval history), so the 3/3 is a pass rate on the final metric, which was adjusted after
 earlier failures. The agent code did not change. Three runs per case at temperature 0 show the
@@ -199,8 +204,9 @@ above run more model calls because the draft now carries the full report.
    was changed or finalized. Please try again in a minute."), never the raw error JSON.
 
 Other errors (bad request, bad API key) are not hidden. Which model answered is logged and written
-to the call_llm span as `kyc.answered_by_model` and `kyc.model_fallback_used`, which Langfuse shows
-in the span's metadata. Offline tests use a fake model that returns 503, including a run through
+to the call_llm span. Langfuse shows it in that observation's metadata as `answered_by_model` and
+`model_fallback_used` (checked in Langfuse for the primary model; the fallback path has not
+happened in a real run yet, so it is checked only offline). Offline tests use a fake model that returns 503, including a run through
 ADK's real call loop. They do not exercise the retry-with-backoff itself, which is google-genai's
 own code configured by `retry_options`; the tests check the configuration only.
 
