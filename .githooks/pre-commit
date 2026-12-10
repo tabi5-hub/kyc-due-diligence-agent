@@ -1,0 +1,8 @@
+#!/bin/sh
+# Blocks the commit if the offline test suite fails.
+# Activate once per clone: git config core.hooksPath .githooks
+echo "pre-commit: uv run pytest -q"
+if ! uv run pytest -q; then
+  echo "pre-commit: pytest failed, commit blocked." >&2
+  exit 1
+fi

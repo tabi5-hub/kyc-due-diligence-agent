@@ -12,7 +12,7 @@ from google.adk.tools import FunctionTool
 from google.genai import types
 
 from .callbacks import RateLimiter, confirm_with_exact_hint, map_rejection
-from .resilience import ModelFallback, primary_model, record_primary_answer
+from .resilience import ModelFallback, generate_config, primary_model, record_primary_answer
 from .tools.assess_risk import assess_risk
 from .tools.bank_policy_search import bank_policy_search
 from .tools.company_lookup import company_lookup
@@ -115,7 +115,7 @@ root_agent = Agent(
         # note and alerts on the approval card.
         FunctionTool(finalize_report, require_confirmation=True),
     ],
-    generate_content_config=types.GenerateContentConfig(temperature=0),
+    generate_content_config=generate_config(temperature=0),  # retry options on every request
     before_model_callback=RateLimiter(),  # active only when KYC_MAX_RPM is set
     before_tool_callback=confirm_with_exact_hint,
     after_tool_callback=map_rejection,

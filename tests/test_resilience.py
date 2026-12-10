@@ -236,3 +236,50 @@ def test_an_environment_you_set_yourself_wins(monkeypatch):
     monkeypatch.setenv("LANGFUSE_TRACING_ENVIRONMENT", "staging")
     monkeypatch.setattr(sys, "argv", ["adk", "eval", "a", "b"])
     assert tracing.set_environment() == "staging"
+
+
+# ---- retry settings that apply under adk web AND adk eval ----
+
+def adk_request(config):
+    """Build a request config the way ADK does from the agent's generate_content_config."""
+    from google.adk.flows.llm_flows.core._utils import copy_request_scoped_fields
+
+    return LlmRequest(model="m", config=copy_request_scoped_fields(config))
+
+
+def test_agent_puts_the_retry_options_on_every_request(monkeypatch):
+    monkeypatch.setenv("KYC_MODEL", "model-from-env")
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    import agents.kyc_agent.agent as agent
+
+    config = importlib.reload(agent).root_agent.generate_content_config
+    assert config.temperature == 0
+    opts = adk_request(config).config.http_options.retry_options
+    assert opts.attempts == 3 and set(opts.http_status_codes) == {429, 503}
+
+
+def test_adk_evals_default_retry_options_do_not_replace_ours(monkeypatch):
+    # adk eval runs EnsureRetryOptionsPlugin, which calls this helper on every request.
+    from google.adk.evaluation._retry_options_utils import add_default_retry_options_if_not_present
+
+    request = adk_request(resilience.generate_config(temperature=0))
+    add_default_retry_options_if_not_present(request)
+    opts = request.config.http_options.retry_options
+    assert (opts.attempts, opts.initial_delay, opts.max_delay) == (3, 1.0, 8.0)
+
+
+def test_without_ours_adk_eval_would_use_7_tries_and_120_s(monkeypatch):
+    # The control case: the eval default we avoid (seen on the smoke run's call_llm span).
+    from google.adk.evaluation._retry_options_utils import add_default_retry_options_if_not_present
+
+    request = adk_request(types.GenerateContentConfig(temperature=0))
+    add_default_retry_options_if_not_present(request)
+    opts = request.config.http_options.retry_options
+    assert (opts.attempts, opts.initial_delay, opts.max_delay) == (7, 5.0, 120)
+    assert resilience.worst_case_wait(opts) > 200  # minutes before a fallback could start
+
+
+def test_fallback_starts_within_about_20_seconds_of_waits():
+    opts = resilience.retry_options()
+    assert resilience.worst_case_wait(opts) <= resilience.MAX_SECONDS_BEFORE_FALLBACK
+    assert resilience.worst_case_wait(opts) == 5.0  # (1 + 1) + (2 + 1)

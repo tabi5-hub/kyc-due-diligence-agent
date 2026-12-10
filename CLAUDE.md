@@ -22,7 +22,8 @@ uv run adk web agents     # shows only kyc_agent
   `_state.py` (what tools record in session state), `risk_rules.py` (the fixed rules),
   `report.py` (plain-words report sections), `_kb_worker.py` (runs in project 1's env).
 - `agents/kyc_agent/callbacks.py`: approval hint, rejection mapping, model rate limiter.
-- `agents/kyc_agent/resilience.py`: primary model retries 429/503 with backoff, then
+- `agents/kyc_agent/resilience.py`: retry options on every request via
+  `generate_content_config` (so `adk eval`'s 7-try default does not apply), 429/503 with backoff, then
   `KYC_FALLBACK_MODEL`, then a friendly message (never raw error JSON). The answering model is
   tagged on the call_llm span (`kyc.answered_by_model`, `kyc.model_fallback_used`).
 - `agents/kyc_agent/data/`: mock JSON and `TRAPS.md` (ground truth for tests and evals).
@@ -86,6 +87,8 @@ uv run adk web agents     # shows only kyc_agent
 - Evals: deterministic checks only (no LLM judge). Trajectory match is `ANY_ORDER`, `ignore_args`.
   After changing `ground_truth.py` run `PYTHONPATH=. uv run python evals/build_evalset.py`.
   A test fails if `kyc.evalset.json` is stale.
+- Pre-commit hook `.githooks/pre-commit` runs `uv run pytest -q` and blocks the commit on failure.
+  Activate once per clone: `git config core.hooksPath .githooks`. Never bypass it (`--no-verify`).
 - `uv run pytest`, then a conventional commit and push after each step. Add dependencies with
   `uv add`. Check ADK docs/source instead of guessing APIs.
 

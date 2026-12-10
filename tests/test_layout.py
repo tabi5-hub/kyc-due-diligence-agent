@@ -47,3 +47,12 @@ def test_env_example_has_names_only():
     ]
     assert {line.split("=")[0] for line in lines} == names
     assert all(line.endswith("=") for line in lines)
+
+
+def test_pre_commit_hook_runs_pytest_and_blocks_on_failure():
+    import os
+
+    hook = ROOT / ".githooks" / "pre-commit"
+    assert hook.exists() and os.access(hook, os.X_OK)
+    text = hook.read_text()
+    assert "uv run pytest -q" in text and "exit 1" in text

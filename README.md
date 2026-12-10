@@ -35,6 +35,7 @@ stored (never the model's list) and refuses if any open alert is not cleared. Re
 ```bash
 uv sync
 cp .env.example .env      # fill in every variable; .env is gitignored
+git config core.hooksPath .githooks   # pre-commit hook: runs uv run pytest -q, blocks on failure
 ```
 Needs Python 3.12 and uv. `BANK_KB_PATH` must point to a checkout of project 1 with its index
 built (`uv run python -m northwind_agent.ingest` there).
@@ -196,8 +197,9 @@ above run more model calls because the draft now carries the full report.
 
 `agents/kyc_agent/resilience.py`. For each model call:
 
-1. `KYC_MODEL` is called with retries and exponential backoff on HTTP 429 and 503 (3 tries in
-   total, about 1 s then 2 s apart, 8 s at most).
+1. `KYC_MODEL` is called with retries and exponential backoff on HTTP 429 and 503: 3 tries in
+   total, waits of 1 s then 2 s plus up to 1 s of jitter each, so the fallback starts after at most
+   about 5 s of waiting (plus the time of the failed requests).
 2. If it still fails with a temporary error (429, 500, 502, 503, 504), `KYC_FALLBACK_MODEL` answers
    (default `gemini-3.1-flash-lite`).
 3. If that fails too, the user sees a short message ("The AI model is very busy right now... Nothing
@@ -209,6 +211,15 @@ to the call_llm span. Langfuse shows it in that observation's metadata as `answe
 happened in a real run yet, so it is checked only offline). Offline tests use a fake model that returns 503, including a run through
 ADK's real call loop. They do not exercise the retry-with-backoff itself, which is google-genai's
 own code configured by `retry_options`; the tests check the configuration only.
+
+**Where the retry settings apply.** They sit on every model request (the agent's
+`generate_content_config.http_options`), not only on the client. This matters under `adk eval`:
+ADK's eval runner adds its own retry settings (7 tries, 5 s first wait, 120 s max) to any request
+that has none, and request settings win over client settings. The smoke run on `edf3c62` used
+those eval defaults, because ours were then only on the client. ADK fills only an empty slot, so
+with ours on the request both `adk web` and `adk eval` now use the 3 tries. This is checked
+offline (a test runs ADK's own eval helper on our request); no eval has run since, so a real
+call_llm span with `attempts=3` under `adk eval` has not been seen yet.
 
 Under `adk eval`, traces go to the Langfuse environment `eval`, so they do not mix with manual
 `adk web` runs (set `LANGFUSE_TRACING_ENVIRONMENT` yourself to override).

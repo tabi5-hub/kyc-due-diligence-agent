@@ -39,6 +39,32 @@ def retry_options() -> types.HttpRetryOptions:
                                   jitter=1.0, http_status_codes=RETRY_CODES)
 
 
+MAX_SECONDS_BEFORE_FALLBACK = 20
+
+
+def worst_case_wait(opts: types.HttpRetryOptions) -> float:
+    """Longest total wait between the tries (exponential backoff plus full jitter, each wait capped
+    at max_delay), i.e. how long the retries can delay the fallback, not counting request time."""
+    # Unset fields take google-genai's documented defaults.
+    attempts = opts.attempts if opts.attempts is not None else 5
+    initial = opts.initial_delay if opts.initial_delay is not None else 1.0
+    base = opts.exp_base if opts.exp_base is not None else 2.0
+    jitter = opts.jitter if opts.jitter is not None else 1.0
+    cap = opts.max_delay if opts.max_delay is not None else 60.0
+    return sum(min(initial * base ** i + jitter, cap) for i in range(attempts - 1))
+
+
+def generate_config(**kwargs) -> types.GenerateContentConfig:
+    """The agent's generate_content_config, with our retry options on every request.
+
+    Why on the request and not only on the client: `adk eval` adds its own retry options
+    (7 tries, 5 s first wait, 120 s max) to any request that has none, and google-genai lets
+    request options win over client options. With ours on the request, ADK leaves them alone
+    (it only fills an empty slot), so `adk web` and `adk eval` retry the same way."""
+    return types.GenerateContentConfig(**kwargs,
+                                       http_options=types.HttpOptions(retry_options=retry_options()))
+
+
 def primary_model(name: str) -> Gemini:
     return Gemini(model=name, retry_options=retry_options())
 
