@@ -98,6 +98,8 @@ def test_503_from_the_primary_is_answered_by_the_fallback_model(monkeypatch, spa
     assert fake.calls == ["fallback-from-env"]  # the request was re-targeted to the fallback model
     assert response.custom_metadata[resilience.MARK] == "fallback-from-env"
     assert attrs["kyc.answered_by_model"] == "fallback-from-env" and attrs["kyc.model_fallback_used"] is True
+    assert attrs["langfuse.observation.metadata.answered_by_model"] == "fallback-from-env"
+    assert attrs["langfuse.observation.metadata.model_fallback_used"] is True
 
 
 def test_429_and_5xx_also_use_the_fallback(monkeypatch):
@@ -164,6 +166,7 @@ def test_a_normal_answer_is_tagged_with_the_primary_model(monkeypatch, spans):
         assert resilience.record_primary_answer(None, text_response("hi")) is None
     attrs = exporter.get_finished_spans()[0].attributes
     assert attrs["kyc.answered_by_model"] == "primary-from-env" and attrs["kyc.model_fallback_used"] is False
+    assert attrs["langfuse.observation.metadata.answered_by_model"] == "primary-from-env"
 
 
 def test_a_fallback_answer_is_not_relabelled_as_primary(monkeypatch, spans):

@@ -9,7 +9,8 @@ Order for one model call:
 Any other error (bad request, bad key) is not hidden: it is raised as before.
 
 Which model answered is written to the call_llm span (`kyc.answered_by_model`,
-`kyc.model_fallback_used`, visible in Langfuse under the span's metadata) and to the log.
+`kyc.model_fallback_used`; in Langfuse as the call_llm observation's metadata `answered_by_model`
+and `model_fallback_used`) and to the log.
 """
 
 import logging
@@ -29,6 +30,7 @@ RETRY_CODES = [429, 503]
 FRIENDLY_MESSAGE = ("The AI model is very busy right now, so I could not finish this step. "
                     "Nothing was changed or finalized. Please try again in a minute.")
 MARK = "kyc_answered_by_model"
+LANGFUSE_META = "langfuse.observation.metadata."
 
 
 def retry_options() -> types.HttpRetryOptions:
@@ -53,6 +55,9 @@ def _tag_span(model_name: str, fallback_used: bool) -> None:
     span = trace.get_current_span()
     span.set_attribute("kyc.answered_by_model", model_name)
     span.set_attribute("kyc.model_fallback_used", fallback_used)
+    # Langfuse shows only these prefixed attributes as the observation's metadata.
+    span.set_attribute(LANGFUSE_META + "answered_by_model", model_name)
+    span.set_attribute(LANGFUSE_META + "model_fallback_used", fallback_used)
 
 
 def _friendly() -> LlmResponse:
