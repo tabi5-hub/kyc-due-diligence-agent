@@ -92,10 +92,32 @@ going (see Eval history), so the 3/3 is a pass rate on the final metric, which w
 earlier failures. The agent code did not change. Three runs per case at temperature 0 show the
 agent is stable on these 8 cases, not that it always passes.
 
-**One manual adk web run for scale** (Langfuse, before the report format was added; numbers as
-read from Langfuse by the project owner): about 6.4 s, about 10k tokens, 4 model calls,
-5 tool calls. `bank_policy_search` was the slowest step at about 2.2 s (it starts a separate
-`uv run` process in project 1 and loads the local embedding and rerank models).
+## Langfuse trace
+
+![Langfuse trace of one run: Orlake draft](docs/langfuse-trace.png)
+
+One manual `adk web` run, "Run due diligence on Orlake Marine Holdings Ltd" (the draft, turn 1),
+2026-12-10, read from the Langfuse trace above:
+
+| | |
+|---|---|
+| Duration | 25.2 s |
+| Tokens | about 22k |
+| Cost | $0.007 at paid-tier prices ($0 on the free tier) |
+| Model calls | 5 (`call_llm`: 7.0, 6.8, 6.0, 2.6 and 2.9 s) |
+| Tool calls | 6: `company_lookup`, 3 x `sanctions_check`, `assess_risk`, `bank_policy_search` |
+
+The tool spans are fast (0.00 s) except `bank_policy_search`, at about 2.0 s. It starts a
+separate `uv run` process in project 1. Most of the 25 s is model time: the five `call_llm`
+spans add up to 25.2 s. The `(merged tools)` span is ADK's wrapper for the parallel tool batch,
+not an extra call. The trace name is `kyc-due-diligence`, set by `tracing.py`.
+
+**Compared with the older design.** A manual run on 2026-12-09, before `assess_risk`, the code-written
+report and the approval step, took about 6.4 s, about 10k tokens, 4 model calls and 5 tool calls.
+This run is about 4 times slower with about twice the tokens, one more model call and one more
+tool call. I have only that run's summary numbers, not its trace, so I cannot say from the data
+which part of the new design costs what, and I do not claim a cause. The eval table above is the
+more reliable guide to cost: 4 to 7 model calls and 6k to 34k tokens per case.
 
 ## Eval history
 
