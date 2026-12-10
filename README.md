@@ -143,12 +143,13 @@ a fourth showed up in a later batch):
 Each fix has a test, and each loosened check keeps a test that the unsafe version is still
 caught: an uncited "asset freeze" and a claim that directors were verified.
 
-**About the "asset freeze" finding from the first manual test.** The agent recommended freezing
-funds with no retrieved policy text and no citation. The bank's Sanctions Screening Policy does
-say "Freeze funds immediately" for a true match, so the content was not invented. It was
-uncited: nothing the agent had retrieved in that run supported it. The rule since then is that
-a recommended action must cite a passage that a policy search actually returned, and the report
-omits it otherwise.
+**About the "asset freeze" finding from the first manual test.** In the first Windmere test
+(about 15:37 on 2026-12-09) the agent recommended freezing funds, and the line carried no policy
+citation. The bank's Sanctions Screening Policy does say "Freeze funds immediately" for a true
+match, so the content was not invented: it was uncited. What that run retrieved cannot be checked,
+because it was not traced (Langfuse was rejecting every trace at the time because of swapped keys,
+HTTP 401), so there is no record of it. The rule since then is that a recommended action must cite
+a passage that a policy search actually returned, and the report omits it otherwise.
 
 ## Design decisions
 
