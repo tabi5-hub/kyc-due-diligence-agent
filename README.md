@@ -122,18 +122,33 @@ more reliable guide to cost: 4 to 7 model calls and 6k to 34k tokens per case.
 ## Eval history
 
 Every failure below was a bug in the eval metric, not in the agent. The agent's behaviour was
-the same throughout; only the checks changed.
+the same throughout; only the checks changed. There were four metric bugs (three were expected,
+a fourth showed up in a later batch):
 
-| Run | Trajectory | Checks | What happened |
-|---|---|---|---|
-| First complete run | 8/8 | 1/8 | Two metric bugs: it required the root company to be looked up by registration number (the prompt gives the name, so the agent rightly looked it up by name), and a `***` markdown line in the actions was counted as an uncited action. |
-| After fixing both | 8/8 | 8/8 | Agent unchanged. |
-| 3 repeat runs | 24/24 | 22/24 | Cases 03 and 07 failed in 2 of 3 runs. Third bug: the policy says "Freeze funds immediately", the agent wrote "funds must be frozen", and the check looked for the literal word "frozen". It now accepts word forms of a retrieved word. |
-| 3 repeat runs | 24/24 | 23/24 | Case 04 failed once. Fourth bug: the agent paraphrased the PEP procedure ("a screening hit must be verified"), and the check forbids the word "verified". The Policy and actions sections may now quote a retrieved rule that uses it; a claim elsewhere is still refused. |
-| 3 repeat runs (table above) | 24/24 | 24/24 | Final metric. |
+| # | Metric bug | Failures it caused |
+|---|---|---|
+| 1 | Required the root company to be looked up by registration number. The prompt gives the company name, so the agent rightly looked it up by name. | Check `lookups` failed in 7 of 8 cases in the first complete run (all but the unknown-company case). |
+| 2 | A `***` markdown line in Recommended actions counted as an action without a citation. | Check `citations_and_actions` failed in case 05 (Blue Heron) in the first complete run. |
+| 3 | Wanted the literal word "frozen". The policy says "Freeze funds immediately", the agent wrote "funds must be frozen". Fixed: any form of a retrieved word is accepted. | Cases 03 and 07 failed in 2 of 3 runs of the next batch (4 failed case runs). |
+| 4 | Forbids the word "verified" (we only screen names). The agent paraphrased the PEP procedure ("a screening hit must be verified"). Fixed: the Policy and actions sections may quote a retrieved rule that uses the word; a claim anywhere else is still refused. | Case 04 failed once, in the batch after that. |
 
-Each fix has a test. The two checks that were loosened keep a test that the unsafe version
-(an invented "asset freeze", or a claim that directors were verified) is still caught.
+| Run | Trajectory | Checks |
+|---|---|---|
+| First complete run (bugs 1 and 2) | 8/8 | 1/8 |
+| After fixing bugs 1 and 2 | 8/8 | 8/8 |
+| 3 repeat runs (bug 3) | 24/24 | 22/24 |
+| 3 repeat runs (bug 4) | 24/24 | 23/24 |
+| 3 repeat runs, final metric (table above) | 24/24 | 24/24 |
+
+Each fix has a test, and each loosened check keeps a test that the unsafe version is still
+caught: an uncited "asset freeze" and a claim that directors were verified.
+
+**About the "asset freeze" finding from the first manual test.** The agent recommended freezing
+funds with no retrieved policy text and no citation. The bank's Sanctions Screening Policy does
+say "Freeze funds immediately" for a true match, so the content was not invented. It was
+uncited: nothing the agent had retrieved in that run supported it. The rule since then is that
+a recommended action must cite a passage that a policy search actually returned, and the report
+omits it otherwise.
 
 ## Design decisions
 
@@ -170,6 +185,26 @@ read from Langfuse by the project owner): about 6.4 s, about 10k tokens, 4 model
 `uv run` process in project 1 and loads the local embedding and rerank models). The eval cases
 above run more model calls because the draft now carries the full report.
 
+
+## Model resilience
+
+`agents/kyc_agent/resilience.py`. For each model call:
+
+1. `KYC_MODEL` is called with retries and exponential backoff on HTTP 429 and 503 (3 tries in
+   total, about 1 s then 2 s apart, 8 s at most).
+2. If it still fails with a temporary error (429, 500, 502, 503, 504), `KYC_FALLBACK_MODEL` answers
+   (default `gemini-3.1-flash-lite`).
+3. If that fails too, the user sees a short message ("The AI model is very busy right now... Nothing
+   was changed or finalized. Please try again in a minute."), never the raw error JSON.
+
+Other errors (bad request, bad API key) are not hidden. Which model answered is logged and written
+to the call_llm span as `kyc.answered_by_model` and `kyc.model_fallback_used`, which Langfuse shows
+in the span's metadata. Offline tests use a fake model that returns 503, including a run through
+ADK's real call loop. They do not exercise the retry-with-backoff itself, which is google-genai's
+own code configured by `retry_options`; the tests check the configuration only.
+
+Under `adk eval`, traces go to the Langfuse environment `eval`, so they do not mix with manual
+`adk web` runs (set `LANGFUSE_TRACING_ENVIRONMENT` yourself to override).
 
 ## Notes
 - Project 1's Qdrant index allows one process at a time. If it is busy, `bank_policy_search`

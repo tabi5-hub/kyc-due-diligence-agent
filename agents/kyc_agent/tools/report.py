@@ -2,6 +2,7 @@
 paraphrase data ("null", "verified"). The LLM pastes these and writes only Policy and
 Recommended actions."""
 
+import re
 from datetime import date
 
 LIMITATION = (
@@ -118,14 +119,14 @@ def rating_section(result: dict) -> str:
         status = "Status: DRAFT (pending_analyst_review)"
     else:
         head, status = f"Rating: {level}.", "Status: DRAFT"
-    return "\n".join([head, "Reasons:", *_reasons(result["reasons"]), "", status])
+    return "\n".join([head, "", "Reasons:", *_reasons(result["reasons"]), "", status])
 
 
 def final_rating_section(level: str, reasons: list[str], cleared: list[dict],
                          cleared_by: dict[str, list[str]], note: str) -> str:
     """The FINAL rating: no 'provisional', the cleared alerts with who cleared them, the approver
     note, and the status once, on its own line."""
-    lines = [f"Final rating: {level.upper()}", "Reasons:", *_reasons(reasons)]
+    lines = [f"Final rating: {level.upper()}.", "", "Reasons:", *_reasons(reasons)]
     if cleared:
         lines += ["", "Cleared alerts:"]
         for a in cleared:
@@ -133,6 +134,40 @@ def final_rating_section(level: str, reasons: list[str], cleared: list[dict],
             lines.append(f"- {a['id']}: cleared by {names_text(who) if who else 'the approver'}")
     lines += ["", f"Approver note: {note or '(none)'}", "", "Status: FINAL"]
     return "\n".join(lines)
+
+
+_DONE = re.compile(r"second reviewer|discount|resolve the (possible )?(match|alert)|analyst (must )?"
+                   r"(review|decide)", re.I)
+_MOOT = re.compile(r"while (the|an?) .{0,40}alert.{0,20} (is|remains) open|until the alert is", re.I)
+
+
+def mark_done_actions(actions: str, cleared: list[dict], cleared_by: dict[str, list[str]]) -> str:
+    """In the FINAL report, a recommended action the approval has already carried out is marked
+    done, not left as a to-do. Only when a possible-match alert was cleared by named reviewers:
+    "discount with a second reviewer" is then done, and "do not proceed while the alert is open"
+    no longer applies. Other actions (for example record keeping) stay as written."""
+    matches = [a for a in cleared if a["kind"] == "possible_match"]
+    if not matches:
+        return actions
+    ids = ", ".join(a["id"] for a in matches)
+    who = names_text(sorted({n for a in matches for n in cleared_by.get(a["id"], [])}))
+    done_tag = f"[done: {ids} cleared" + (f" by {who}" if who else "") + "]"
+    moot_tag = f"[no longer applies: {ids} cleared]"
+    items: list[list[str]] = []
+    for line in actions.splitlines():
+        if line.strip().startswith(("-", "*")) or not items:
+            items.append([line])
+        else:
+            items[-1].append(line)  # a wrapped continuation of the previous bullet
+    out = []
+    for item in items:
+        text = " ".join(x.strip() for x in item)
+        marker = done_tag if _DONE.search(text) else moot_tag if _MOOT.search(text) else None
+        if marker and text.lstrip().startswith(("-", "*")):
+            lead = text.lstrip()[0]
+            text = f"{lead} {marker} {text.lstrip()[1:].strip()}"
+        out.append(text if marker else "\n".join(item))
+    return "\n".join(out)
 
 
 def decision_prompt(result: dict) -> str:

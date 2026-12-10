@@ -435,3 +435,63 @@ def test_decision_prompt_has_no_stray_space_or_angle_brackets():
         assert prompt == decision_prompt(assessment_of(full_assessment(reg)[1].state, reg))
     assert "reviewers: Ana, Marko" in full_assessment("NRL-0100204")[0]["report_sections"]["decision_prompt"]
     assert "reviewers" not in full_assessment("NRL-0100101")[0]["report_sections"]["decision_prompt"]
+
+
+# ---- final report polish: full stop after the rating, done actions marked done ----
+
+def test_rating_header_has_a_full_stop_and_reasons_on_their_own_line():
+    final = full_assessment("NRL-0100101")[0]["report_sections"]["rating"]
+    assert final.splitlines()[:3] == ["Rating: LOW.", "", "Reasons:"]
+    draft = full_assessment("NRL-0100204")[0]["report_sections"]["rating"]
+    assert draft.splitlines()[1:3] == ["", "Reasons:"]
+
+
+def test_final_rating_has_a_full_stop_and_reasons_on_their_own_line(orlake):
+    ctx = FakeToolContext(orlake)
+    run(ARGS, ctx)
+    report = run(ARGS, ctx.resumed(True))["report"]
+    assert "Final rating: LOW.\n\nReasons:\n" in report and "Final rating: LOW Reasons" not in report
+
+
+DRAFT_ACTIONS = (f"- Discount the possible match with a second reviewer if the evidence supports it ({CITED}).\n"
+                 f"- Keep the decision and rationale on file for 5 years ({CITED}).\n"
+                 f"- Do not open the account while the sanctions alert is open ({CITED}).")
+
+
+def test_second_reviewer_action_is_marked_done_after_two_reviewers_cleared_the_match(orlake):
+    ctx = FakeToolContext(orlake)
+    args = {**ARGS, "recommended_actions": DRAFT_ACTIONS}
+    run(args, ctx)
+    actions = run(args, ctx.resumed(True))["report"].split("## Recommended actions\n\n")[1].split("\n\n## ")[0]
+    lines = actions.splitlines()
+    assert lines[0].startswith("- [done: A1 cleared by Ana and Marko] Discount the possible match")
+    assert lines[1].startswith("- Keep the decision")  # record keeping is still to do: unchanged
+    assert lines[2].startswith("- [no longer applies: A1 cleared] Do not open the account")
+
+
+def test_actions_are_left_alone_when_no_possible_match_was_cleared(clean):
+    ctx = FakeToolContext(clean)
+    args = {**CLEAN_ARGS, "recommended_actions": DRAFT_ACTIONS}
+    run(args, ctx)
+    report = run(args, ctx.resumed(True))["report"]
+    assert "[done" not in report and "[no longer" not in report
+    assert DRAFT_ACTIONS in report
+
+
+def test_wrapped_bullets_are_marked_as_one_item():
+    from agents.kyc_agent.tools.report import mark_done_actions
+
+    cleared = [{"id": "A1", "kind": "possible_match"}]
+    text = "- Discount the match with a second\n  reviewer (policy.md).\n- Keep records (policy.md)."
+    out = mark_done_actions(text, cleared, {"A1": ["Ana", "Marko"]}).splitlines()
+    assert out[0] == "- [done: A1 cleared by Ana and Marko] Discount the match with a second reviewer (policy.md)."
+    assert out[1] == "- Keep records (policy.md)."
+
+
+def test_marked_actions_still_pass_the_citation_check():
+    # Marking happens after the citation check; the marked text must also stay citation-clean.
+    from agents.kyc_agent.tools.report import mark_done_actions
+
+    cleared = [{"id": "A1", "kind": "possible_match"}]
+    marked = mark_done_actions(DRAFT_ACTIONS, cleared, {"A1": ["Ana", "Marko"]})
+    assert check_citations("", marked, {DOC: "t"})["ok"]

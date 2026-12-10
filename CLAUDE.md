@@ -22,6 +22,9 @@ uv run adk web agents     # shows only kyc_agent
   `_state.py` (what tools record in session state), `risk_rules.py` (the fixed rules),
   `report.py` (plain-words report sections), `_kb_worker.py` (runs in project 1's env).
 - `agents/kyc_agent/callbacks.py`: approval hint, rejection mapping, model rate limiter.
+- `agents/kyc_agent/resilience.py`: primary model retries 429/503 with backoff, then
+  `KYC_FALLBACK_MODEL`, then a friendly message (never raw error JSON). The answering model is
+  tagged on the call_llm span (`kyc.answered_by_model`, `kyc.model_fallback_used`).
 - `agents/kyc_agent/data/`: mock JSON and `TRAPS.md` (ground truth for tests and evals).
 - `agents/kyc_agent/tracing.py`: `init_tracing()`, idempotent; trace name `kyc-due-diligence`;
   off without Langfuse keys.
@@ -61,8 +64,9 @@ uv run adk web agents     # shows only kyc_agent
 ## Rules
 - Secrets only in `.env` (gitignored; do not read it). Keep `.env.example` names-only and in sync.
   Variables: GOOGLE_GENAI_USE_VERTEXAI, GOOGLE_API_KEY, KYC_MODEL, LANGFUSE_PUBLIC_KEY,
-  LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL, BANK_KB_PATH.
-- Model name comes from `KYC_MODEL` only. Never hard-code one, never use gemini-3.6-flash.
+  LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL, BANK_KB_PATH, KYC_FALLBACK_MODEL (optional).
+- Model names come from `KYC_MODEL` and `KYC_FALLBACK_MODEL`. Never hard-code one; the only default
+  is the owner's `gemini-3.1-flash-lite` for the fallback, in `resilience.py`. Never use gemini-3.6-flash.
 - Free model quota: 15 requests/min, 500/day. `KYC_MAX_RPM` turns on a rate limiter in the agent.
   Use it for eval runs (`KYC_MAX_RPM=12`, `--parallelism 1`). The model is used only in the eval
   run and in adk web, never in pytest.
@@ -86,6 +90,8 @@ uv run adk web agents     # shows only kyc_agent
   `uv add`. Check ADK docs/source instead of guessing APIs.
 
 ## Langfuse notes
+- Under `adk eval` `tracing.set_environment()` sets the Langfuse environment to `eval`, so eval traces
+  do not mix with `adk web` runs (a `LANGFUSE_TRACING_ENVIRONMENT` you set yourself wins).
 - Under `adk web` the `invocation [kyc_agent]` span points to a parent span that never reaches
   Langfuse, so the trace showed as "Unknown". `tracing.TraceNamer` sets `langfuse.trace.name`.
 - The final answer shows as "Thinking" in Langfuse because Gemini 3 adds an opaque

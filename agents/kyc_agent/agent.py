@@ -12,6 +12,7 @@ from google.adk.tools import FunctionTool
 from google.genai import types
 
 from .callbacks import RateLimiter, confirm_with_exact_hint, map_rejection
+from .resilience import ModelFallback, primary_model, record_primary_answer
 from .tools.assess_risk import assess_risk
 from .tools.bank_policy_search import bank_policy_search
 from .tools.company_lookup import company_lookup
@@ -87,7 +88,8 @@ TURN 2: the human's decision. Call finalize_report only after the human has told
 decide in chat. Pass reg_no of the company, approver_note exactly as they wrote it,
 cleared_alerts with only the alert ids they named (never guess an id), reviewers with only the
 names they typed (never invent or complete a name), and policy_section and
-recommended_actions copied from your draft. Cite only documents a policy search returned. ADK
+recommended_actions copied from your draft (the code marks actions the approval has already
+carried out as done). Cite only documents a policy search returned. ADK
 then shows them an approval card.
 - Result "final": show the "report" text.
 - Result "rejected": say the report was rejected and nothing was finalized.
@@ -100,7 +102,7 @@ then shows them an approval card.
 
 root_agent = Agent(
     name="kyc_agent",
-    model=MODEL,
+    model=primary_model(MODEL),  # retries 429/503 with backoff
     description="Drafts a KYC due-diligence report for a company at Northwind Bank and finalizes "
                 "it only after human approval.",
     instruction=INSTRUCTION,
@@ -117,4 +119,6 @@ root_agent = Agent(
     before_model_callback=RateLimiter(),  # active only when KYC_MAX_RPM is set
     before_tool_callback=confirm_with_exact_hint,
     after_tool_callback=map_rejection,
+    on_model_error_callback=ModelFallback(),  # KYC_FALLBACK_MODEL, then a friendly message
+    after_model_callback=record_primary_answer,
 )

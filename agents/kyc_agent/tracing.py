@@ -7,6 +7,7 @@ instead of patching ADK a second time. With no Langfuse keys it does nothing (te
 
 import logging
 import os
+import sys
 
 from langfuse import get_client
 from openinference.instrumentation.google_adk import GoogleADKInstrumentor
@@ -38,6 +39,20 @@ def _add_trace_namer() -> None:
         provider._kyc_namer = True
 
 
+def running_adk_eval() -> bool:
+    """True when this process was started as `adk eval ...`."""
+    argv = sys.argv
+    return len(argv) > 1 and os.path.basename(argv[0]) in ("adk", "adk.exe") and argv[1] == "eval"
+
+
+def set_environment() -> str | None:
+    """Langfuse "environment" for this process: "eval" under `adk eval`, so eval traces do not mix
+    with manual `adk web` runs. A value you set yourself in LANGFUSE_TRACING_ENVIRONMENT wins."""
+    if not os.environ.get("LANGFUSE_TRACING_ENVIRONMENT") and running_adk_eval():
+        os.environ["LANGFUSE_TRACING_ENVIRONMENT"] = "eval"
+    return os.environ.get("LANGFUSE_TRACING_ENVIRONMENT")
+
+
 def init_tracing() -> bool:
     """Turn tracing on. Returns True if ADK is instrumented after the call."""
     instrumentor = GoogleADKInstrumentor()
@@ -48,6 +63,7 @@ def init_tracing() -> bool:
         return False
     # Reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_BASE_URL from the environment
     # and registers the OpenTelemetry exporter. EU cloud base URL: https://cloud.langfuse.com
+    set_environment()  # before the client exists: it reads the variable once
     get_client()
     _add_trace_namer()
     instrumentor.instrument()

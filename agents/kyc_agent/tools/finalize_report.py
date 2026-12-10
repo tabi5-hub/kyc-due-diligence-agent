@@ -13,7 +13,8 @@ import re
 from google.adk.tools import ToolContext
 
 from . import _state
-from .report import alert_text, alerts_section, final_rating_section, names_text
+from .report import (alert_text, alerts_section, final_rating_section, mark_done_actions,
+                     names_text)
 
 SECTION_ORDER = [("Company", "company"), ("Screening", "screening"), ("Indicators", "indicators")]
 DOC_ID = re.compile(r"[\w\-]+\.md\b")
@@ -209,7 +210,8 @@ def finalize_report(
               "## Policy", policy_section.strip() or "None.",
               "## Rating", final_rating_section(assessment["level"], assessment["reasons"],
                                                  check["cleared"], cleared_by, note),
-              "## Recommended actions", recommended_actions.strip() or "None.",
+              "## Recommended actions",
+              mark_done_actions(recommended_actions.strip(), check["cleared"], cleared_by) or "None.",
               "## Approval", "Approved." + (f" Reviewers: {names_text(review['names'])}."
                                             if review["names"] else "")]
     report = "\n\n".join(parts)

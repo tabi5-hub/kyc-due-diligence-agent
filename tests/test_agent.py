@@ -42,7 +42,7 @@ def test_callbacks_are_wired(agent_module):
 
 
 def test_model_comes_from_the_environment(agent_module):
-    assert agent_module.root_agent.model == "model-name-from-env"
+    assert agent_module.root_agent.model.model == "model-name-from-env"
 
 
 def test_missing_model_env_is_a_clear_error(monkeypatch):
@@ -76,6 +76,9 @@ def test_no_model_name_is_hard_coded():
 
     source = Path("agents/kyc_agent/agent.py").read_text()
     assert "gemini" not in source.lower()
+    # The one default is the owner's choice for KYC_FALLBACK_MODEL, in resilience.py only.
+    resilience = Path("agents/kyc_agent/resilience.py").read_text()
+    assert resilience.count("gemini-3.1-flash-lite") == 1 and "gemini-3.6" not in resilience
 
 
 def test_tracing_is_a_noop_without_keys(monkeypatch):
