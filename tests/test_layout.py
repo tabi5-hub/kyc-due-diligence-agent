@@ -39,7 +39,7 @@ def test_adk_finds_this_projects_root_env():
 def test_env_example_has_names_only():
     names = {
         "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_API_KEY", "KYC_MODEL", "LANGFUSE_PUBLIC_KEY",
-        "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL", "BANK_KB_PATH",
+        "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL", "BANK_KB_PATH", "KYC_FALLBACK_MODEL",
     }
     lines = [
         line for line in (ROOT / ".env.example").read_text().splitlines()
