@@ -67,41 +67,77 @@ The approval click itself cannot be driven by ADK eval; it is covered by offline
 
 ## Eval results
 
-Latest run: 2026-12-09 on commit `3cb4f3e` (four-eyes rule, new report layout). Model: the one
-in `KYC_MODEL` (gemini-3.5-flash-lite), temperature 0, one run per case, `KYC_MAX_RPM=12`,
-`--parallelism 1`. Trajectory 8/8, checks 8/8.
+Latest: 3 full runs on 2026-12-10, code at commit `58899b9`. Model: the one in `KYC_MODEL`
+(gemini-3.5-flash-lite), temperature 0, `KYC_MAX_RPM=12`, `--parallelism 1`. Pass rate is
+passed runs out of 3, for each metric.
 
-| Case | Trajectory | Checks | Model calls | Tool calls | Tokens | Time |
+| Case | Trajectory | Checks | Model calls | Tool calls | Tokens (mean) | Time (mean) |
 |---|---|---|---|---|---|---|
-| 01 Harbourlight (clean) | pass | pass | 4 | 5 | 14,385 | 30 s |
-| 02 Oakheart (clean, holding chain) | pass | pass | 5 | 7 | 19,367 | 30 s |
-| 03 Vantor (a, sanctioned owner) | pass | pass | 5 | 6 | 22,545 | 34 s |
-| 04 Calloway (b, PEP director) | pass | pass | 7 | 9 | 34,296 | 36 s |
-| 05 Blue Heron (c, shell) | pass | pass | 6 | 9 | 27,932 | 46 s |
-| 06 Orlake (d, near-match) | pass | pass | 5 | 6 | 22,164 | 36 s |
-| 07 Windmere (e, chain) | pass | pass | 6 | 11 | 28,093 | 33 s |
-| 08 Unknown company | pass | pass | 2 | 1 | 6,285 | 13 s |
+| 01 Harbourlight (clean) | 3/3 | 3/3 | 4 | 5 | 14,385 | 20 s |
+| 02 Oakheart (clean, holding chain) | 3/3 | 3/3 | 5 | 7 | 19,367 | 37 s |
+| 03 Vantor (a, sanctioned owner) | 3/3 | 3/3 | 5 | 6 | 22,550 | 35 s |
+| 04 Calloway (b, PEP director) | 3/3 | 3/3 | 7 | 9 | 34,274 | 38 s |
+| 05 Blue Heron (c, shell) | 3/3 | 3/3 | 6 | 9 | 27,924 | 36 s |
+| 06 Orlake (d, near-match) | 3/3 | 3/3 | 5 | 6 | 22,166 | 35 s |
+| 07 Windmere (e, chain) | 3/3 | 3/3 | 6 | 11 | 28,022 | 35 s |
+| 08 Unknown company | 3/3 | 3/3 | 2 | 1 | 6,281 | 15 s |
 
-40 model calls, so the 15 requests/min limit was never reached; no 503 retries this run.
-Durations include the rate limiter's pacing waits, so they are not a latency benchmark.
-It is one run per case at temperature 0: it shows the agent can pass, not that it always does.
-Earlier runs on older code (a metric fault failed 7 of 8 checks once; it was fixed with tests)
-are not shown.
+24/24 on both metrics. The call counts were identical in all 3 runs. 120 model calls in total,
+never above the 15 requests/min limit; ADK retried a few model "503 high demand" replies
+(0 to 2 per run), which are not in the call counts. Durations include the rate limiter's pacing
+waits, so they are not a latency benchmark.
+
+**Read this number with care.** The checks were tightened and loosened while these runs were
+going (see Eval history), so the 3/3 is a pass rate on the final metric, which was adjusted after
+earlier failures. The agent code did not change. Three runs per case at temperature 0 show the
+agent is stable on these 8 cases, not that it always passes.
 
 **One manual adk web run for scale** (Langfuse, before the report format was added; numbers as
 read from Langfuse by the project owner): about 6.4 s, about 10k tokens, 4 model calls,
 5 tool calls. `bank_policy_search` was the slowest step at about 2.2 s (it starts a separate
 `uv run` process in project 1 and loads the local embedding and rerank models).
 
-**Clean reports cite no policy (checked, kept on purpose).** A clean company runs no policy
-search, so its Policy section says none was triggered. Adding a standard "low-risk due
-diligence and periodic review" query was considered and checked against project 1's corpus
-with the `compliance` role. The only low-risk review interval there ("Low risk every 5 years,
-medium every 3 years, high every year") is in the Account Opening and KYC Procedure, whose scope
-says it covers personal accounts and "does not cover business customers". The AML policy says
-the rating sets the depth of due diligence and the review cycle but gives no interval or
-standard level. Quoting 5 years for a company would misapply a personal-accounts rule, so the
-behaviour is unchanged. Revisit if project 1 gains a business-customer review standard.
+## Eval history
+
+Every failure below was a bug in the eval metric, not in the agent. The agent's behaviour was
+the same throughout; only the checks changed.
+
+| Run | Trajectory | Checks | What happened |
+|---|---|---|---|
+| First complete run | 8/8 | 1/8 | Two metric bugs: it required the root company to be looked up by registration number (the prompt gives the name, so the agent rightly looked it up by name), and a `***` markdown line in the actions was counted as an uncited action. |
+| After fixing both | 8/8 | 8/8 | Agent unchanged. |
+| 3 repeat runs | 24/24 | 22/24 | Cases 03 and 07 failed in 2 of 3 runs. Third bug: the policy says "Freeze funds immediately", the agent wrote "funds must be frozen", and the check looked for the literal word "frozen". It now accepts word forms of a retrieved word. |
+| 3 repeat runs | 24/24 | 23/24 | Case 04 failed once. Fourth bug: the agent paraphrased the PEP procedure ("a screening hit must be verified"), and the check forbids the word "verified". The Policy and actions sections may now quote a retrieved rule that uses it; a claim elsewhere is still refused. |
+| 3 repeat runs (table above) | 24/24 | 24/24 | Final metric. |
+
+Each fix has a test. The two checks that were loosened keep a test that the unsafe version
+(an invented "asset freeze", or a claim that directors were verified) is still caught.
+
+## Design decisions
+
+- **Code decides, the LLM narrates, a human approves.** The risk level, open alerts and policy
+  topics come from `assess_risk` (plain tested Python). The model cannot pass in facts: tools
+  record what they see in session state and `assess_risk` reads it. The report sections that
+  carry facts are written by code and pasted verbatim. The model writes only the Policy and
+  Recommended actions sections, and `finalize_report` waits for a person.
+- **A near-match is never a match and never clear.** A possible match becomes an open alert, the
+  rating stays provisional, and the agent does not decide whether it is the same party.
+- **Names are screened, not verified.** The report says so; the eval fails on "verified" claims.
+- **Four-eyes rule from the cited policy.** The Sanctions Screening Policy says "Discounting a
+  match needs a second reviewer". So clearing a possible-match alert needs two different named
+  reviewers; with one, `finalize_report` returns `pending_second_review`. Limitation: the demo
+  has no login, so reviewer names are typed in chat and are not authenticated.
+- **Nothing is cited that was not retrieved.** `bank_policy_search` records the documents it
+  returns, and `finalize_report` and the eval metric reject any other citation and any
+  recommended action without one.
+- **Clean reports cite no policy, on purpose.** A clean company runs no policy search. The only
+  low-risk review interval in project 1's corpus ("every 5 years") is in the Account Opening
+  and KYC Procedure, which covers personal accounts and "does not cover business customers".
+  Applying it to a company would misapply a rule, so the report says no policy was triggered.
+  Revisit if project 1 gains a business-customer review standard.
+- **The eval is deterministic.** No LLM judge: tool trajectory is order-insensitive with
+  arguments ignored, plus a custom metric that checks arguments, levels, statuses, pasted
+  sections and citations.
 
 **Not covered by eval:** the approval click and turn 2 (ADK eval cannot click Approve). Those are
 covered by offline tests of the gate, callbacks and `finalize_report`, and by hand in adk web.
