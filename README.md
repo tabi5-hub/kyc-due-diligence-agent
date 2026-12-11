@@ -212,14 +212,7 @@ happened in a real run yet, so it is checked only offline). Offline tests use a 
 ADK's real call loop. They do not exercise the retry-with-backoff itself, which is google-genai's
 own code configured by `retry_options`; the tests check the configuration only.
 
-**Where the retry settings apply.** They sit on every model request (the agent's
-`generate_content_config.http_options`), not only on the client. This matters under `adk eval`:
-ADK's eval runner adds its own retry settings (7 tries, 5 s first wait, 120 s max) to any request
-that has none, and request settings win over client settings. The smoke run on `edf3c62` used
-those eval defaults, because ours were then only on the client. ADK fills only an empty slot, so
-with ours on the request both `adk web` and `adk eval` now use the 3 tries. This is checked
-offline (a test runs ADK's own eval helper on our request); no eval has run since, so a real
-call_llm span with `attempts=3` under `adk eval` has not been seen yet.
+**Where the retry settings apply.** They sit on every model request (the agent's `generate_content_config.http_options`), not only on the client. This matters under `adk eval`: ADK's eval runner adds its own retry settings (7 tries, 5 s first wait, 120 s max) to any request that has none, and request settings win over client settings. The smoke run on `edf3c62` used those eval defaults, because ours were then only on the client. ADK fills only an empty slot, so with ours on the request both `adk web` and `adk eval` now use the 3 tries. This is checked offline (a test runs ADK's own eval helper on our request) and confirmed in a real run on 11 Dec 2026: the smoke eval (8/8) shows `retry_options` with `attempts=3`, `initial_delay=1`, `max_delay=8` and codes 429/503 on the `call_llm` span in Langfuse.
 
 Under `adk eval`, traces go to the Langfuse environment `eval`, so they do not mix with manual
 `adk web` runs (set `LANGFUSE_TRACING_ENVIRONMENT` yourself to override).
